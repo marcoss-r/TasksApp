@@ -36,14 +36,16 @@
       const l = listById.get(t.listId);
       const sc = scores.get(t.id);
       const done = model.isFinished(t);
+      const isEv = model.isEvent(t);
+      const title = cut(t.title, 32);
       els.push({
         group: 'nodes',
         data: {
-          id: t.id, kind: 'task', label: done ? strike(cut(t.title, 32)) : cut(t.title, 32), color: l ? l.color : '#888',
-          size: done ? 26 : Math.round(28 + 46 * ((sc ? sc.effective : 0) / maxScore)), status: t.status,
+          id: t.id, kind: 'task', label: (isEv ? '📅 ' + T.selectors.eventWhen(t) + ' · ' : '') + (done ? strike(title) : title), color: l ? l.color : '#888',
+          size: isEv ? 40 : done ? 26 : Math.round(28 + 46 * ((sc ? sc.effective : 0) / maxScore)), status: t.status,
           blocked: !done && T.selectors.isBlocked(t) ? 1 : 0, parent: opts.scope === 'global' && filters.group ? 'grp:' + t.listId : undefined
         },
-        classes: [t.status, critNodes.has(t.id) ? 'critical' : '', !done && T.selectors.isBlocked(t) ? 'blocked' : ''].join(' ')
+        classes: [t.status, isEv ? 'event' : '', critNodes.has(t.id) ? 'critical' : '', !done && !isEv && T.selectors.isBlocked(t) ? 'blocked' : ''].join(' ')
       });
       for (const b of t.blockers) {
         if (b.resolved) continue;
@@ -85,6 +87,7 @@
       { selector: 'node.done', style: { 'border-style': 'dashed', opacity: 0.55, 'background-opacity': 0.5 } },
       { selector: 'node.cancelled', style: { 'border-style': 'dotted', opacity: 0.45, 'background-opacity': 0.3 } },
       { selector: 'node.blocked', style: { opacity: 0.45, 'border-color': danger } },
+      { selector: 'node.event', style: { shape: 'hexagon', 'border-width': 4, 'border-style': 'double', 'border-color': text } },
       { selector: 'node.blocker', style: { shape: 'diamond', 'background-color': danger, width: 22, height: 22, label: 'data(label)', color: danger, 'font-size': 10, 'text-valign': 'bottom', 'text-margin-y': 3, 'text-outline-color': surface, 'text-outline-width': 2 } },
       { selector: 'node.ghost', style: { shape: 'round-rectangle', 'background-color': 'data(color)', 'background-opacity': 0.2, 'border-width': 2, 'border-style': 'dashed', 'border-color': 'data(color)', width: 26, height: 18, label: 'data(label)', color: muted, 'font-size': 10, 'text-valign': 'bottom', 'text-margin-y': 3 } },
       { selector: 'node[kind="group"]', style: { label: 'data(label)', 'background-color': 'data(color)', 'background-opacity': 0.07, 'border-color': 'data(color)', 'border-width': 2, 'text-valign': 'top', color: text, 'font-weight': 600, padding: 18, shape: 'round-rectangle' } },
@@ -133,7 +136,7 @@
     const legend = h('div', { class: 'legend', 'aria-label': 'Leyenda' },
       opts.scope === 'global' ? s.lists.filter((l) => !l.archived && !filters.hiddenLists.includes(l.id)).map((l) => h('div', null, h('span', { class: 'swatch', style: { background: l.color } }), l.name)) : null,
       h('div', null, '● borde continuo = pendiente'), h('div', null, '◎ borde doble = en curso'), h('div', null, '◌ discontinuo = hecha'),
-      h('div', null, 'atenuada = bloqueada'), h('div', null, h('span', { style: { color: cssVar('--danger') } }, '◆'), ' bloqueo externo'),
+      h('div', null, 'atenuada = bloqueada'), h('div', null, '⬢ hexágono = evento (hora fija)'), h('div', null, h('span', { style: { color: cssVar('--danger') } }, '◆'), ' bloqueo externo'),
       opts.scope === 'list' ? h('div', null, '▭ discontinuo = otra lista') : null, h('div', null, 'tamaño ∝ puntuación'));
     const wrap = h('div', { class: 'graph-wrap' }, canvas, legend);
     mount(container, toolbar, listFilter, wrap);

@@ -5,7 +5,7 @@
   const dep = (name) => (isNode ? require('./' + name + '.js') : root.TaskMap[name]);
   const time = dep('time');
 
-  const SCHEMA_VERSION = 2;
+  const SCHEMA_VERSION = 3;
   const STATUSES = ['todo', 'doing', 'done', 'cancelled'];
   const STATUS_LABELS = { todo: 'Pendiente', doing: 'En curso', done: 'Hecha', cancelled: 'Cancelada' };
   const ENERGIES = ['low', 'medium', 'high'];
@@ -25,8 +25,51 @@
       '.' + String(d.getMilliseconds()).padStart(3, '0') + sign + time.pad2(Math.floor(a / 60)) + ':' + time.pad2(a % 60);
   }
   const clampPriority = (p, def) => { const n = Math.round(Number(p)); return n >= 1 && n <= 10 ? n : def == null ? 5 : def; };
-  const isFinished = (t) => t.status === 'done' || t.status === 'cancelled';
-  const isActive = (t) => !isFinished(t);
+  // Evento: compromiso con fecha y hora fijas (kind 'event', eventStart/eventEnd 'YYYY-MM-DDTHH:MM')
+  const isEvent = (t) => t.kind === 'event';
+  function eventRange(t) {
+    const s = time.parseISODate(t.eventStart);
+    if (!s) return null;
+    const start = s.getTime();
+    const e = time.parseISODate(t.eventEnd);
+    const end = e && e.getTime() > start ? e.getTime() : start + 3600000; // sin fin válido: 1 h
+    return { start, end };
+  }
+  // Terminada = hecha o cancelada; un evento cuya hora de fin ya pasó también cuenta como terminado
+  function isFinished(t, now) {
+    if (t.status === 'done' || t.status === 'cancelled') return true;
+    // `now` solo si es una marca de tiempo: así sirve como callback de filter() (que pasa el índice)
+    if (isEvent(t)) { const r = eventRange(t); return !!r && r.end <= (typeof now === 'number' && now > 1e11 ? now : Date.now()); }
+    return false;
+  }
+  const isActive = (t, now) => !isFinished(t, now);
+  // Fecha límite efectiva (ms): la propia o el inicio del evento más próximo que dependa (directa o indirectamente) de la tarea.
+  // Devuelve Map id → { ms, eventId } para las tareas activas que tengan alguna.
+  function effectiveDeadlines(tasks, now) {
+    const byId = new Map(tasks.map((t) => [t.id, t]));
+    const out = new Map();
+    const offer = (id, ms, eventId) => { const cur = out.get(id); if (!cur || ms < cur.ms) out.set(id, { ms, eventId }); };
+    for (const t of tasks) {
+      if (isFinished(t, now)) continue;
+      if (isEvent(t)) { const r = eventRange(t); if (r) offer(t.id, r.start, null); }
+      else if (t.deadline) { const ms = time.parseDeadline(t.deadline); if (ms != null) offer(t.id, ms, null); }
+    }
+    for (const ev of tasks) {
+      if (!isEvent(ev) || isFinished(ev, now)) continue;
+      const r = eventRange(ev); if (!r) continue;
+      const seen = new Set(), stack = (ev.dependsOn || []).slice();
+      while (stack.length) {
+        const id = stack.pop();
+        if (seen.has(id)) continue;
+        seen.add(id);
+        const p = byId.get(id);
+        if (!p || isFinished(p, now)) continue;
+        offer(id, r.start, ev.id);
+        stack.push(...(p.dependsOn || []));
+      }
+    }
+    return out;
+  }
   // Tiempo restante = estimado − dedicado (nunca negativo). Sin estimación se usa defaultEstimateMin.
   const remainingMin = (t, def) => Math.max(0, (t.estimateMin == null ? def || 0 : t.estimateMin) - (t.spentMin || 0));
 
@@ -52,6 +95,7 @@
       spentMin: f.spentMin || 0, splittable: f.splittable !== false, energy: ENERGIES.includes(f.energy) ? f.energy : 'medium',
       dependsOn: (f.dependsOn || []).slice(), blockers: (f.blockers || []).map((b) => Object.assign({}, b)),
       checklist: (f.checklist || []).map((c) => Object.assign({}, c)), tags: (f.tags || []).slice(), recurrence: f.recurrence || null,
+      kind: f.kind === 'event' ? 'event' : 'task', eventStart: f.eventStart || null, eventEnd: f.eventEnd || null,
       pinned: !!f.pinned, myDay: f.myDay || null, timeLog: (f.timeLog || []).map((e) => Object.assign({}, e)),
       createdAt: f.createdAt || now, updatedAt: f.updatedAt || now, completedAt: f.completedAt || null, lastTouchedAt: f.lastTouchedAt || now
     };
@@ -66,7 +110,7 @@
     return {
       priority: { mode: 'multiplicative', alpha: 1, beta: 0.7, additiveTaskWeight: 0.6, k: 1.5, horizonDays: 7, lambda: 0.9, agingRate: 0.02, agingCap: 0.5 },
       planner: { method: 'pomodoro', focusMin: 25, shortBreakMin: 5, longBreakMin: 15, longBreakEvery: 4, blockMaxMin: 90, breakRatio: 0.2, minBlockMin: 10, defaultEstimateMin: 25, horizon: 'week' },
-      theme: 'system', nextCount: 10, notifications: true, sound: true, schemaVersion: SCHEMA_VERSION
+      theme: 'system', nextCount: 10, notifications: true, sound: true, eventReminderMin: 15, schemaVersion: SCHEMA_VERSION
     };
   }
 
@@ -104,6 +148,7 @@
     if (!STATUSES.includes(t.status)) e.push(t.id + ': estado no válido');
     if (listIds && !listIds.has(t.listId)) e.push(t.id + ': lista inexistente');
     if (t.deadline && time.parseDeadline(t.deadline) == null) e.push(t.id + ': deadline no válido');
+    if (t.kind === 'event' && !eventRange(t)) e.push(t.id + ': evento sin fecha de inicio válida');
     if (!Array.isArray(t.dependsOn) || !Array.isArray(t.blockers)) e.push(t.id + ': dependsOn/blockers deben ser listas');
     return e;
   }
@@ -127,7 +172,7 @@
   }
 
   const api = {
-    SCHEMA_VERSION, STATUSES, STATUS_LABELS, ENERGIES, ENERGY_LABELS, LIST_COLORS, newId, timestamp, clampPriority, isFinished, isActive, remainingMin,
+    SCHEMA_VERSION, STATUSES, STATUS_LABELS, ENERGIES, ENERGY_LABELS, LIST_COLORS, newId, timestamp, clampPriority, isFinished, isActive, isEvent, eventRange, effectiveDeadlines, remainingMin,
     emptyQuota, createList, createTask, createBlocker, createChecklistItem, defaultSettings, defaultAvailability,
     validateList, validateTask, validateAvailability, validateData
   };

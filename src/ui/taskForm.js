@@ -36,5 +36,38 @@
       h('div', { class: 'muted small', style: { marginTop: '.25rem' } }, h('kbd', null, '!1–!10'), ' prioridad · ', h('kbd', null, '@mañana'), ' ', h('kbd', null, '@viernes'), ' ', h('kbd', null, '@30/10'), ' ', h('kbd', null, '@18:00'), ' fecha · ', h('kbd', null, '~45m'), ' ', h('kbd', null, '~1h30m'), ' duración · ', h('kbd', null, '#etiqueta')));
   }
 
-  T.taskForm = { quickAdd };
+  // Modal «Nuevo evento»: compromiso con fecha y hora fijas
+  function newEvent(listId, preset) {
+    const lists = T.store.getState().lists.filter((l) => !l.archived);
+    if (!lists.length) { T.toast.show('Crea primero una lista'); return; }
+    const time = T.time;
+    const next = new Date(); next.setMinutes(0, 0, 0); next.setHours(next.getHours() + 1);
+    const p = Object.assign({ date: time.toISODate(next), start: time.msToHm(next.getTime()), end: time.msToHm(next.getTime() + 3600000) }, preset);
+    const title = h('input', { class: 'input', placeholder: 'Reunión con el cliente', 'aria-label': 'Título del evento' });
+    const list = h('select', { class: 'input', 'aria-label': 'Lista' }, options(lists.map((l) => [l.id, (l.icon ? l.icon + ' ' : '') + l.name]), listId || T.prefs.get('lastList')));
+    const date = h('input', { class: 'input', type: 'date', value: p.date, 'aria-label': 'Fecha' });
+    const start = h('input', { class: 'input', type: 'time', value: p.start, 'aria-label': 'Hora de inicio' });
+    const end = h('input', { class: 'input', type: 'time', value: p.end, 'aria-label': 'Hora de fin' });
+    const notes = h('textarea', { class: 'input', placeholder: 'Lugar, enlace, notas…', 'aria-label': 'Notas' });
+    const body = h('div', { class: 'stack' },
+      h('p', { class: 'muted small' }, 'Un evento ocupa su hueco: el planificador no pone nada encima. Las tareas de las que depende son su preparación y deben estar listas antes de que empiece.'),
+      h('label', { class: 'field' }, h('span', null, 'Título'), title),
+      h('label', { class: 'field' }, h('span', null, 'Lista'), list),
+      h('div', { class: 'field-grid', style: { gridTemplateColumns: '1.4fr 1fr 1fr' } },
+        h('label', { class: 'field' }, h('span', null, 'Fecha'), date), h('label', { class: 'field' }, h('span', null, 'Inicio'), start), h('label', { class: 'field' }, h('span', null, 'Fin'), end)),
+      h('label', { class: 'field' }, h('span', null, 'Notas'), notes));
+    T.modal.open({
+      title: '📅 Nuevo evento', body,
+      actions: [{ label: 'Cancelar' }, { label: 'Crear evento', primary: true, onClick: () => {
+        if (!title.value.trim()) { title.focus(); return false; }
+        if (!date.value || !start.value) { T.toast.error('Indica fecha y hora de inicio'); return false; }
+        if (end.value && end.value <= start.value) { T.toast.error('La hora de fin debe ser posterior al inicio'); return false; }
+        const t = T.store.addTask({ kind: 'event', listId: list.value, title: title.value, description: notes.value,
+          eventStart: date.value + 'T' + start.value, eventEnd: end.value ? date.value + 'T' + end.value : null, estimateMin: null });
+        T.app.selectTask(t.id);
+      } }]
+    });
+  }
+
+  T.taskForm = { quickAdd, newEvent };
 })();

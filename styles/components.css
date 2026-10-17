@@ -73,6 +73,7 @@ label.field > span { display: block; font-size: .8rem; color: var(--text-muted);
 .timeline-day { margin-bottom: 1rem; }
 .block { display: flex; align-items: center; gap: .5rem; padding: .35rem .6rem; border-radius: 6px; margin-bottom: .25rem; border: 1px solid var(--border); background: var(--surface); border-left: 4px solid var(--list-color, var(--accent)); }
 .block.break { background: var(--surface-2); border-left-color: var(--border); color: var(--text-muted); font-size: .85em; }
+.block.event { background: var(--caution-bg); border-left-width: 6px; border-left-style: double; font-weight: 500; }
 .block.pinned { box-shadow: inset 0 0 0 1px var(--accent); }
 .block.drop-target { outline: 2px dashed var(--accent); }
 .block .time { font-variant-numeric: tabular-nums; width: 105px; flex: none; }

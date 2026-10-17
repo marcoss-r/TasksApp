@@ -32,7 +32,8 @@
   // ctx: { now, freeMinutesUntil(ms, cap), horizonMinutes, defaultEstimateMin }
   function urgency(task, cfg, ctx) {
     cfg = Object.assign({}, DEFAULTS, cfg);
-    const dl = time.parseDeadline(task.deadline);
+    // Fecha límite efectiva: la propia o el inicio del evento que prepara (ctx.deadlines, ver model.effectiveDeadlines)
+    const dl = ctx.deadlines && ctx.deadlines.has(task.id) ? ctx.deadlines.get(task.id).ms : time.parseDeadline(task.deadline);
     if (dl == null) return { factor: 1, overdue: false, margin: null };
     const now = ctx.now;
     if (dl < now) return { factor: 1 + cfg.k + 0.5, overdue: true, margin: 0 };
@@ -51,14 +52,14 @@
     return { factor: 1 + Math.min(cfg.agingRate * days, cfg.agingCap), days };
   }
 
-  const isActive = (t) => t.status !== 'done' && t.status !== 'cancelled';
 
   // Devuelve Map id → { base, urgency, overdue, aging, own, effective, inheritedFrom, pinned }
   function computeScores(tasks, lists, cfg, ctx) {
     cfg = Object.assign({}, DEFAULTS, cfg);
     ctx = Object.assign({ now: Date.now() }, ctx);
+    if (!ctx.deadlines) ctx.deadlines = model.effectiveDeadlines(tasks, ctx.now);
     const listById = new Map(lists.map((l) => [l.id, l]));
-    const active = tasks.filter(isActive);
+    const active = tasks.filter((t) => model.isActive(t, ctx.now));
     const activeIds = new Set(active.map((t) => t.id));
     const out = new Map();
     const dependents = new Map();
@@ -67,7 +68,7 @@
       const base = baseScore(t.priority, l ? l.priority : 10, cfg);
       const u = urgency(t, cfg, ctx), a = aging(t, cfg, ctx.now);
       const own = base * u.factor * a.factor;
-      out.set(t.id, { base, urgency: u.factor, overdue: u.overdue, margin: u.margin, aging: a.factor, agingDays: a.days, own, effective: own, inheritedFrom: null, pinned: !!t.pinned });
+      out.set(t.id, { base, urgency: u.factor, overdue: u.overdue, margin: u.margin, aging: a.factor, agingDays: a.days, own, effective: own, inheritedFrom: null, pinned: !!t.pinned, viaEvent: (ctx.deadlines.get(t.id) || {}).eventId || null });
       for (const d of t.dependsOn || []) if (activeIds.has(d)) { if (!dependents.has(d)) dependents.set(d, []); dependents.get(d).push(t.id); }
     }
     // Herencia: memo + protección ante ciclos (graph.js los rechaza al crearlos)
@@ -107,6 +108,7 @@
     if (s.pinned) lines.push('📌 Fijada manualmente arriba del todo');
     lines.push('Base (tarea × lista): ' + f(s.base));
     lines.push('Urgencia por deadline: ×' + s.urgency.toFixed(2) + (s.overdue ? ' (vencida)' : s.margin != null ? ' (margen ' + Math.round(s.margin / 60) + ' h libres)' : ' (sin deadline)'));
+    if (s.viaEvent) lines.push('Debe estar lista antes del evento «' + (titleOf ? titleOf(s.viaEvent) : s.viaEvent) + '»');
     lines.push('Antigüedad: ×' + s.aging.toFixed(2) + ' (' + s.agingDays + ' días sin tocar)');
     lines.push('Puntuación propia: ' + f(s.own));
     if (s.inheritedFrom) lines.push('Heredada de «' + (titleOf ? titleOf(s.inheritedFrom) : s.inheritedFrom) + '» (λ): ' + f(s.effective));

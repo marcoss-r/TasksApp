@@ -15,7 +15,8 @@
   };
   const DEFAULTS = { method: 'pomodoro', focusMin: 25, shortBreakMin: 5, longBreakMin: 15, longBreakEvery: 4, blockMaxMin: 90, breakRatio: 0.2, minBlockMin: 10, defaultEstimateMin: 25 };
 
-  const isFinished = (t) => t.status === 'done' || t.status === 'cancelled';
+  let nowRef = Date.now(); // «ahora» del cálculo en curso (los eventos pasados cuentan como terminados)
+  const isFinished = (t) => model.isFinished(t, nowRef);
   const openBlockers = (t) => (t.blockers || []).some((b) => !b.resolved);
   const remainingOf = model.remainingMin; // estimado − dedicado
 
@@ -58,6 +59,7 @@
   }
 
   function generatePlan(input) {
+    nowRef = input.now != null ? input.now : Date.now();
     const cfg = Object.assign({}, DEFAULTS, input.settings);
     const method = METHODS[cfg.method] ? cfg.method : 'pomodoro';
     const fixedMode = METHODS[method].fixed;
@@ -71,14 +73,22 @@
     const minBlock = cfg.minBlockMin * MIN;
     const warnings = [];
 
-    const slots = subtract((input.slots || []).filter((s) => s.end > s.start), fixed).filter((s) => s.end - s.start >= 5 * MIN);
+    // Eventos: compromisos con hora fija. Ocupan su hueco (no se planifica nada encima) y «terminan» a su hora de fin.
+    const events = allTasks.filter((t) => model.isEvent(t) && t.status !== 'cancelled' && model.eventRange(t));
+    const eventBusy = events.map((e) => model.eventRange(e));
+    const inputSlots = (input.slots || []).filter((s) => s.end > s.start);
+    const hFrom = input.from != null ? input.from : inputSlots.length ? inputSlots[0].start : nowRef;
+    const hTo = input.to != null ? input.to : inputSlots.length ? inputSlots[inputSlots.length - 1].end : nowRef;
+    const baseSlots = subtract(inputSlots, eventBusy);
+    const slots = subtract(baseSlots, fixed).filter((s) => s.end - s.start >= 5 * MIN);
     const freeTotal = slots.reduce((s, x) => s + (x.end - x.start) / MIN, 0);
     const dayFree = {};
-    for (const s of (input.slots || [])) dayFree[s.date] = (dayFree[s.date] || 0) + (s.end - s.start) / MIN;
+    for (const s of baseSlots) dayFree[s.date] = (dayFree[s.date] || 0) + (s.end - s.start) / MIN;
 
     // Estado por tarea
     const remaining = new Map(), completion = new Map();
-    const active = allTasks.filter((t) => !isFinished(t));
+    const active = allTasks.filter((t) => !isFinished(t) && !model.isEvent(t));
+    for (const e of events) if (!isFinished(e)) completion.set(e.id, model.eventRange(e).end); // lo que depende de un evento va después
     for (const t of active) remaining.set(t.id, remainingOf(t, cfg.defaultEstimateMin));
     for (const b of fixed) if (b.type === 'focus' && remaining.has(b.taskId)) {
       const r = Math.max(0, remaining.get(b.taskId) - (b.end - b.start) / MIN);
@@ -222,6 +232,13 @@
         }
       }
     }
+    // Eventos del horizonte en la línea temporal, y aviso si se solapan
+    const inHorizon = events.filter((e) => e.status !== 'done').map((e) => Object.assign({ e }, model.eventRange(e))).filter((r) => r.end > hFrom && r.start < hTo).sort((a, b) => a.start - b.start);
+    inHorizon.forEach((r, i) => {
+      push({ start: r.start, end: r.end, type: 'event', taskId: r.e.id, listId: r.e.listId, date: time.toISODate(new Date(r.start)) });
+      const next = inHorizon[i + 1];
+      if (next && next.start < r.end) warnings.push('Los eventos «' + r.e.title + '» y «' + next.e.title + '» se solapan.');
+    });
     blocks.sort((a, b) => a.start - b.start);
 
     // No ha cabido
@@ -230,23 +247,27 @@
       const r = remaining.get(t.id);
       if (openBlockers(t)) { unscheduled.push({ taskId: t.id, remainingMin: r, reason: 'blocked' }); continue; }
       if (r > 0) {
-        const depsPending = (t.dependsOn || []).some((d) => byId.get(d) && !isFinished(byId.get(d)) && !completion.has(d));
+        const depsPending = (t.dependsOn || []).some((d) => byId.get(d) && !isFinished(byId.get(d)) && (!completion.has(d) || completion.get(d) > hTo));
         unscheduled.push({ taskId: t.id, remainingMin: Math.round(r), reason: depsPending ? 'deps' : 'nofit' });
       } else if (!completion.has(t.id) && remainingOf(t, cfg.defaultEstimateMin) === 0) unscheduled.push({ taskId: t.id, remainingMin: 0, reason: 'estimate' });
     }
 
     // Comprobación de deadlines (EDF): ¿termina antes de su fecha límite?
     const atRisk = [];
+    const deadlines = model.effectiveDeadlines(allTasks, nowRef); // incluye «antes del evento que prepara»
+    const dlOf = (t) => (deadlines.get(t.id) || {}).ms;
     for (const t of executable) {
-      const dl = time.parseDeadline(t.deadline);
-      if (dl == null) continue;
+      const info = deadlines.get(t.id);
+      if (!info) continue;
+      const dl = info.ms;
       const fin = completion.has(t.id) ? completion.get(t.id) : Infinity;
       if (fin > dl) {
         const lower = blocks.filter((b) => b.type === 'focus' && !b.pinned && b.start < dl && b.taskId !== t.id).map((b) => byId.get(b.taskId))
-          .filter((o, i, arr) => o && arr.indexOf(o) === i && !(o.deadline && time.parseDeadline(o.deadline) <= dl))
+          .filter((o, i, arr) => o && arr.indexOf(o) === i && !(dlOf(o) != null && dlOf(o) <= dl))
           .sort((a, b) => ((scores.get(a.id) || {}).effective || 0) - ((scores.get(b.id) || {}).effective || 0)).slice(0, 3);
         atRisk.push(t.id);
-        warnings.push('«' + t.title + '» no termina antes de su deadline (' + t.deadline.replace('T', ' ') + ')' +
+        const when = time.toISODateTime(new Date(dl)).replace('T', ' ');
+        warnings.push('«' + t.title + '» ' + (info.eventId ? 'no estará lista antes del evento «' + byId.get(info.eventId).title + '» (' + when + ')' : 'no termina antes de su deadline (' + when + ')') +
           (lower.length ? '. Propuesta: desplazar ' + lower.map((o) => '«' + o.title + '»').join(', ') + '.' : '.'));
       }
     }
@@ -263,8 +284,9 @@
 
   // «Siguiente tarea ahora»: mejor tarea ejecutable que quepa (o que se pueda avanzar) en `minutes`
   function suggestNow(tasks, scores, minutes, defaultEstimateMin) {
+    nowRef = Date.now();
     const byId = new Map(tasks.map((t) => [t.id, t]));
-    const ok = tasks.filter((t) => !isFinished(t) && !openBlockers(t) && (t.dependsOn || []).every((d) => !byId.get(d) || isFinished(byId.get(d))));
+    const ok = tasks.filter((t) => !isFinished(t) && !model.isEvent(t) && !openBlockers(t) && (t.dependsOn || []).every((d) => !byId.get(d) || isFinished(byId.get(d))));
     const rem = (t) => remainingOf(t, defaultEstimateMin == null ? DEFAULTS.defaultEstimateMin : defaultEstimateMin);
     const fits = ok.filter((t) => rem(t) > 0 && (rem(t) <= minutes || t.splittable));
     if (!fits.length) return null;

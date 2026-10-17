@@ -85,3 +85,12 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - El tiempo restante tiene una única definición (`model.remainingMin`), que usan el planificador, la urgencia por deadline y «Siguiente tarea ahora». Sin estimación se toma `defaultEstimateMin` (25 min); una tarea excedida no se planifica hasta reestimarla.
 - **Decisión:** se elimina el campo editable «Registrado (min)»; las correcciones se hacen con tiempo negativo para que el registro diario siga cuadrando.
 
+## Eventos (compromisos con fecha y hora fijas)
+- **Esquema 3**: una tarea puede ser `kind: 'event'` con `eventStart`/`eventEnd` (`YYYY-MM-DDTHH:MM`); migración 2 → 3. Se crean con «📅 Nuevo evento» (vista de lista y Mi día) o con «Convertir en evento» desde el detalle (y al revés).
+- El planificador no pone nada encima de un evento (resta su hueco del tiempo libre), lo muestra en la línea temporal y avisa si dos eventos se solapan. Lo que depende de un evento se programa después de que termine.
+- Preparación: las tareas de las que depende un evento (también las indirectas) heredan como fecha límite el inicio del evento (`model.effectiveDeadlines`): suben de urgencia, el desglose dice «Debe estar lista antes del evento…» y el planificador avisa si no llegan a tiempo.
+- Un evento no puntúa en «Siguiente», no se cronometra ni consume tiempo restante; cuando pasa su hora de fin cuenta como terminado. En las filas: «📅 Evento · vie 23 oct 10:00–11:30» y «⚠ preparación pendiente». En el mapa: hexágono con fecha. «Mi día» muestra los eventos de hoy.
+- Aviso antes de cada evento (Ajustes → General, 15 min por defecto): notificación, sonido y aviso en la app. Solo funciona con TaskMap abierto.
+- «Siguiente tarea ahora» cuenta el tiempo disponible solo hasta el próximo evento.
+- **Decisión:** los eventos no consumen la cuota de su lista ni cuentan en las estadísticas de tiempo; no hay eventos recurrentes (fase opcional).
+

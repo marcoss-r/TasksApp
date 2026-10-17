@@ -23,7 +23,7 @@
     const end = horizonEnd(now, cfg.horizon);
     const plan = T.planner.generatePlan({
       slots: T.availability.freeSlots(s.availability, now, end), tasks: s.tasks, lists: s.lists, scores: T.selectors.scores(),
-      settings: cfg, weekFreeMinutes: weekFreeFrom(now), fixedBlocks: opts.fixedBlocks, prioritize: opts.prioritize
+      settings: cfg, from: now, to: end, now, weekFreeMinutes: weekFreeFrom(now), fixedBlocks: opts.fixedBlocks, prioritize: opts.prioritize
     });
     T.store.savePlan(Object.assign({ id: PLAN_ID, createdAt: model.timestamp(), from: now, to: end, horizon: cfg.horizon }, plan));
     if (!plan.blocks.length) T.toast.show(plan.freeMinutes ? 'No hay tareas ejecutables que planificar.' : 'No hay tiempo libre en el horizonte: revisa la disponibilidad.');
@@ -41,7 +41,7 @@
   }
 
   async function changeTask(block) {
-    const tasks = T.selectors.sortTasks(T.store.getState().tasks.filter((t) => model.isActive(t) && !T.selectors.isBlocked(t))).slice(0, 300);
+    const tasks = T.selectors.sortTasks(T.store.getState().tasks.filter((t) => model.isActive(t) && !model.isEvent(t) && !T.selectors.isBlocked(t))).slice(0, 300);
     const sel = h('select', { class: 'input', 'aria-label': 'Tarea del bloque' }, options(tasks.map((t) => [t.id, t.title + ' · ' + (T.store.get(t.listId) || {}).name]), block.taskId));
     const v = await T.modal.choice('Cambiar tarea del bloque', h('label', { class: 'field' }, h('span', null, time.msToHm(block.start) + '–' + time.msToHm(block.end)), sel),
       [{ label: 'Cancelar', value: null }, { label: 'Cambiar y fijar', primary: true, onClick: () => sel.value }]);
@@ -55,9 +55,9 @@
     const t = b.taskId ? T.store.get(b.taskId) : null;
     const l = t ? T.store.get(t.listId) : null;
     const done = t && model.isFinished(t);
-    const label = b.type === 'break' ? (b.long ? '☕ Descanso largo' : '☕ Descanso') : t ? t.title : '(tarea borrada)';
+    const label = b.type === 'break' ? (b.long ? '☕ Descanso largo' : '☕ Descanso') : t ? (b.type === 'event' ? '📅 ' : '') + t.title : '(tarea borrada)';
     const row = h('div', {
-      class: 'block' + (b.type === 'break' ? ' break' : '') + (b.pinned ? ' pinned' : ''), style: { '--list-color': l ? l.color : '' },
+      class: 'block' + (b.type === 'break' ? ' break' : '') + (b.type === 'event' ? ' event' : '') + (b.pinned ? ' pinned' : ''), style: { '--list-color': l ? l.color : '' },
       draggable: b.type === 'focus' ? 'true' : null, dataset: { blockId: b.id },
       ondragstart: () => { dragBlock = b.id; }, ondragend: () => { dragBlock = null; },
       ondragover: (e) => { if (b.type === 'focus' && dragBlock && dragBlock !== b.id) { e.preventDefault(); row.classList.add('drop-target'); } },
@@ -80,7 +80,8 @@
       h('button', { class: 'icon-btn', 'aria-label': 'Cambiar tarea', title: 'Cambiar tarea', onclick: () => changeTask(b) }, '✎'),
       h('button', { class: 'icon-btn', 'aria-label': b.pinned ? 'Desfijar bloque' : 'Fijar bloque', title: b.pinned ? 'Desfijar' : 'Fijar (se conserva al replanificar)', onclick: () => updateBlocks((bs) => bs.map((x) => (x.id === b.id ? Object.assign(x, { pinned: !x.pinned }) : x))) }, b.pinned ? '📌' : '📍')
     ] : null,
-    h('button', { class: 'icon-btn', 'aria-label': 'Quitar bloque', title: 'Quitar', onclick: () => updateBlocks((bs) => bs.filter((x) => x.id !== b.id)) }, '✕'));
+    b.type === 'event' && t ? h('button', { class: 'icon-btn', 'aria-label': 'Abrir evento', title: 'Abrir evento (hora fija)', onclick: () => T.app.selectTask(t.id) }, '↗') : null,
+    b.type === 'event' ? null : h('button', { class: 'icon-btn', 'aria-label': 'Quitar bloque', title: 'Quitar', onclick: () => updateBlocks((bs) => bs.filter((x) => x.id !== b.id)) }, '✕'));
     return row;
   }
 
@@ -137,12 +138,16 @@
       nowBox());
   }
 
-  // «Siguiente tarea ahora»
+  // «Siguiente tarea ahora»: el tiempo disponible acaba en el fin de la franja o en el próximo evento
+  function nextEventStart(now) {
+    const ev = T.selectors.eventsBetween(now, Infinity).map((t) => model.eventRange(t).start).filter((ms) => ms > now);
+    return ev.length ? ev[0] : Infinity;
+  }
   function nowBox() {
     const s = T.store.getState();
     const now = Date.now();
     const slot = T.availability.freeSlots(s.availability, now - 1, time.addDaysMs(time.startOfDay(now), 1)).find((x) => x.start <= now && x.end > now);
-    const minutesInput = h('input', { id: 'pl-now-min', class: 'input', type: 'number', min: 5, step: 5, value: slot ? Math.floor((slot.end - now) / 60000) : 30, style: { width: '90px' }, 'aria-label': 'Minutos disponibles' });
+    const minutesInput = h('input', { id: 'pl-now-min', class: 'input', type: 'number', min: 5, step: 5, value: slot ? Math.max(0, Math.floor((Math.min(slot.end, nextEventStart(now)) - now) / 60000)) : 30, style: { width: '90px' }, 'aria-label': 'Minutos disponibles' });
     const out = h('div');
     const suggest = () => {
       const r = T.planner.suggestNow(s.tasks, T.selectors.scores(), +minutesInput.value || 30, s.settings.planner.defaultEstimateMin);
@@ -154,7 +159,7 @@
     return h('div', { class: 'stack', style: { borderTop: '1px solid var(--border)', paddingTop: '.75rem' } },
       h('h3', null, '⏱ Siguiente tarea ahora'),
       h('div', { class: 'row' }, 'Tengo', minutesInput, 'min', h('button', { id: 'pl-now', class: 'btn', onclick: suggest }, 'Sugerir'),
-        h('span', { class: 'muted small' }, slot ? '(hasta el fin de tu franja libre actual)' : '')), out);
+        h('span', { class: 'muted small' }, slot ? (nextEventStart(now) < slot.end ? '(hasta tu próximo evento)' : '(hasta el fin de tu franja libre actual)') : '')), out);
   }
 
   function render(el) {

@@ -52,6 +52,34 @@
     return h('div', { class: 'field-grid' }, h('label', { class: 'field' }, h('span', null, 'Fecha límite'), date), h('label', { class: 'field' }, h('span', null, 'Hora (opcional)'), hour));
   }
 
+  // Evento: fecha, inicio y fin (mismo día)
+  function eventInputs(task) {
+    const r = model.eventRange(task);
+    const date = h('input', { id: 'td-ev-date', class: 'input', type: 'date', value: (task.eventStart || '').slice(0, 10), 'aria-label': 'Fecha del evento' });
+    const start = h('input', { id: 'td-ev-start', class: 'input', type: 'time', value: (task.eventStart || '').slice(11, 16), 'aria-label': 'Hora de inicio' });
+    const end = h('input', { id: 'td-ev-end', class: 'input', type: 'time', value: r ? time.msToHm(r.end) : '', 'aria-label': 'Hora de fin' });
+    const apply = () => {
+      if (!date.value || !start.value) return T.toast.error('El evento necesita fecha y hora de inicio');
+      if (end.value && end.value <= start.value) return T.toast.error('La hora de fin debe ser posterior al inicio');
+      upd(task, { eventStart: date.value + 'T' + start.value, eventEnd: end.value ? date.value + 'T' + end.value : null });
+    };
+    [date, start, end].forEach((x) => x.addEventListener('change', apply));
+    return h('div', null,
+      h('div', { class: 'field-grid', style: { gridTemplateColumns: '1.4fr 1fr 1fr' } },
+        h('label', { class: 'field' }, h('span', null, '📅 Fecha'), date), h('label', { class: 'field' }, h('span', null, 'Inicio'), start), h('label', { class: 'field' }, h('span', null, 'Fin'), end)),
+      h('p', { class: 'muted small' }, 'Evento con hora fija: el planificador deja libre este hueco. Sus dependencias son la preparación y heredan como fecha límite el inicio del evento.'));
+  }
+
+  function convert(task) {
+    if (model.isEvent(task)) {
+      upd(task, { kind: 'task', deadline: task.eventStart || null });
+      return;
+    }
+    const base = task.deadline && time.hasTime(task.deadline) ? task.deadline : (task.deadline || time.todayISO()) + 'T' + time.msToHm(Math.ceil(Date.now() / 3600000) * 3600000);
+    const startMs = time.parseISODate(base).getTime();
+    upd(task, { kind: 'event', eventStart: base, eventEnd: time.toISODateTime(new Date(startMs + (task.estimateMin || 60) * 60000)), deadline: null, pinned: false });
+  }
+
   function render(el, taskId) {
     const task = T.store.get(taskId);
     if (!task || !task.listId) { T.ui.selectedTaskId = null; el.classList.add('hidden'); return mount(el); }
@@ -66,7 +94,8 @@
         h('button', { class: 'icon-btn', 'aria-label': 'Cerrar panel (Esc)', title: 'Cerrar (Esc)', onclick: () => T.app.selectTask(null) }, '✕')),
       h('div', { class: 'row', style: { marginTop: '.5rem' } },
         h('button', { class: 'btn btn-sm', onclick: () => upd(task, { myDay: task.myDay === today ? null : today }) }, task.myDay === today ? '☀️ Quitar de Mi día' : '☀️ Añadir a Mi día'),
-        h('button', { class: 'btn btn-sm', onclick: () => upd(task, { pinned: !task.pinned }) }, task.pinned ? '📌 Desfijar' : '📌 Fijar arriba')),
+        model.isEvent(task) ? null : h('button', { class: 'btn btn-sm', onclick: () => upd(task, { pinned: !task.pinned }) }, task.pinned ? '📌 Desfijar' : '📌 Fijar arriba'),
+        h('button', { class: 'btn btn-sm', onclick: () => convert(task) }, model.isEvent(task) ? '☑ Convertir en tarea' : '📅 Convertir en evento')),
       h('div', { class: 'detail-section field-grid' },
         h('label', { class: 'field' }, h('span', null, 'Lista'), h('select', { id: 'td-list', class: 'input', onchange: (e) => upd(task, { listId: e.target.value }) },
           options(lists.map((l) => [l.id, (l.icon ? l.icon + ' ' : '') + l.name]), task.listId))),
@@ -77,7 +106,7 @@
         h('label', { class: 'field' }, h('span', null, 'Energía'), h('select', { id: 'td-energy', class: 'input', onchange: (e) => upd(task, { energy: e.target.value }) },
           options(model.ENERGIES.map((s) => [s, model.ENERGY_LABELS[s]]), task.energy)))),
       topSections.map((fn) => fn(task)),
-      h('div', { class: 'detail-section' }, deadlineInputs(task)),
+      h('div', { class: 'detail-section' }, model.isEvent(task) ? eventInputs(task) : deadlineInputs(task)),
       h('div', { class: 'detail-section row' },
         h('label', { class: 'row' }, h('input', { id: 'td-split', type: 'checkbox', checked: task.splittable, onchange: (e) => upd(task, { splittable: e.target.checked }) }), 'Se puede repartir en varias sesiones')),
       h('label', { class: 'field detail-section' }, h('span', null, 'Etiquetas (separadas por comas)'),

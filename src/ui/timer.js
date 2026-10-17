@@ -77,7 +77,31 @@
     if (state && !state.pausedAt && r != null && !state.ended) endTimeout = setTimeout(tick, r + 50);
   }
 
+  // Aviso antes de que empiece un evento (solo con la app abierta)
+  let lastEventCheck = 0;
+  function checkEventReminders() {
+    const lead = settings().eventReminderMin;
+    const now = Date.now();
+    if (!lead || now - lastEventCheck < 20000) return;
+    lastEventCheck = now;
+    let done = [];
+    try { done = JSON.parse(localStorage.getItem('taskmap_reminded') || '[]'); } catch (e) { done = []; }
+    for (const ev of T.selectors.eventsBetween(now, now + lead * 60000)) {
+      const r = T.model.eventRange(ev), key = ev.id + '@' + ev.eventStart;
+      if (r.start <= now || done.includes(key) || !T.model.isActive(ev)) continue;
+      done.push(key);
+      const mins = Math.max(1, Math.round((r.start - now) / 60000));
+      const msg = '«' + ev.title + '» empieza en ' + mins + ' min (' + time.msToHm(r.start) + ')';
+      ensureAudio();
+      notify('TaskMap · Próximo evento', msg);
+      T.toast.show('📅 ' + msg, { timeout: 15000, action: { label: 'Ver', fn: () => T.app.selectTask(ev.id) } });
+      beep();
+    }
+    try { localStorage.setItem('taskmap_reminded', JSON.stringify(done.slice(-200))); } catch (e) { /* sin almacenamiento */ }
+  }
+
   function tick() {
+    checkEventReminders();
     const mini = document.getElementById('timer-mini');
     const disp = document.getElementById('timer-display');
     const text = display();
@@ -167,7 +191,7 @@
 
   // ---------- Interfaz ----------
   function renderCard(el) {
-    const tasks = T.selectors.sortTasks(T.store.getState().tasks.filter((t) => T.model.isActive(t) && !T.selectors.isBlocked(t))).slice(0, 100);
+    const tasks = T.selectors.sortTasks(T.store.getState().tasks.filter((t) => T.model.isActive(t) && !T.model.isEvent(t) && !T.selectors.isBlocked(t))).slice(0, 100);
     if (!state) {
       const sel = h('select', { id: 'timer-task', class: 'input', style: { maxWidth: '320px' }, 'aria-label': 'Tarea para el temporizador' },
         h('option', { value: '' }, '(sin tarea)'), tasks.map((t) => h('option', { value: t.id }, t.title)));
@@ -207,6 +231,7 @@
 
   // Sección «Tiempo» del detalle: estimado (editable), dedicado (pomodoros + a mano) y restante (lo que usa el planificador)
   function detailSection(task) {
+    if (T.model.isEvent(task)) return null; // un evento no se cronometra: dura lo que dura
     const def = settings().planner.defaultEstimateMin;
     const est = task.estimateMin, spent = task.spentMin || 0;
     const rest = T.model.remainingMin(task, def);

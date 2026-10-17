@@ -38,7 +38,7 @@
   const sortTasks = (tasks) => tasks.slice().sort(T.priority.compare(scores()));
 
   function nextTasks(n) {
-    return sortTasks(T.store.getState().tasks.filter((t) => model.isActive(t) && !(T.selectors.isBlocked && T.selectors.isBlocked(t)))).slice(0, n);
+    return sortTasks(T.store.getState().tasks.filter((t) => model.isActive(t) && !model.isEvent(t) && !(T.selectors.isBlocked && T.selectors.isBlocked(t)))).slice(0, n);
   }
 
   const titleOf = (id) => { const t = T.store.get(id); return t ? t.title : id; };
@@ -59,14 +59,28 @@
     return days === 0 ? 'chip-warn' : days <= 3 ? 'chip-caution' : '';
   }
 
-  const activeCount = (listId) => memo('count:' + listId, () => T.store.getState().tasks.filter((t) => t.listId === listId && model.isActive(t)).length);
+  const activeCount = (listId) => memo('count:' + listId, () => T.store.getState().tasks.filter((t) => t.listId === listId && model.isActive(t) && !model.isEvent(t)).length);
 
   function myDayTasks() {
     const today = time.todayISO();
     const endToday = time.parseDeadline(today);
-    return memo('myDay', () => sortTasks(T.store.getState().tasks.filter((t) =>
+    return memo('myDay', () => sortTasks(T.store.getState().tasks.filter((t) => !model.isEvent(t) && (
       (t.myDay === today && (model.isActive(t) || (t.completedAt || '').slice(0, 10) === today)) ||
-      (model.isActive(t) && t.deadline && time.parseDeadline(t.deadline) <= endToday))));
+      (model.isActive(t) && t.deadline && time.parseDeadline(t.deadline) <= endToday)))));
+  }
+
+  // Eventos (no cancelados) que se solapan con [fromMs, toMs), por hora de inicio
+  function eventsBetween(fromMs, toMs, listId) {
+    return T.store.getState().tasks.filter((t) => model.isEvent(t) && t.status !== 'cancelled' && (!listId || t.listId === listId))
+      .map((t) => ({ t, r: model.eventRange(t) })).filter((x) => x.r && x.r.end > fromMs && x.r.start < toMs)
+      .sort((a, b) => a.r.start - b.r.start).map((x) => x.t);
+  }
+  // «Hoy 10:00–11:00», «vie 23 oct 10:00–11:30»
+  function eventWhen(t) {
+    const r = model.eventRange(t);
+    if (!r) return '';
+    const sameDay = time.toISODate(new Date(r.start)) === time.toISODate(new Date(r.end - 1));
+    return time.relativeDayLabel(t.eventStart) + '–' + (sameDay ? time.msToHm(r.end) : time.formatDateEs(time.toISODateTime(new Date(r.end))));
   }
 
   function search(q) {
@@ -95,5 +109,5 @@
     });
   }
 
-  T.selectors = { taskIndex, isBlocked, blockReasons, dependentsOf, blockersToReview, memo, priorityContext, computeWith, scores, sortTasks, compareBasic, nextTasks, scoreBadge, titleOf, deadlineClass, activeCount, myDayTasks, search };
+  T.selectors = { eventsBetween, eventWhen, taskIndex, isBlocked, blockReasons, dependentsOf, blockersToReview, memo, priorityContext, computeWith, scores, sortTasks, compareBasic, nextTasks, scoreBadge, titleOf, deadlineClass, activeCount, myDayTasks, search };
 })();

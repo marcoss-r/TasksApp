@@ -10,13 +10,20 @@
     opts = opts || {};
     const list = T.store.get(task.listId);
     const done = model.isFinished(task);
-    const blocked = !done && T.selectors.isBlocked ? T.selectors.isBlocked(task) : false;
+    const isEv = model.isEvent(task);
+    const blocked = !done && !isEv && T.selectors.isBlocked ? T.selectors.isBlocked(task) : false;
     const chips = [];
+    if (isEv) {
+      const prep = done ? [] : T.graph.pendingDeps(task, T.selectors.taskIndex());
+      chips.push(h('span', { class: 'chip chip-caution', title: 'Evento con fecha y hora fijas' }, '📅 Evento · ' + T.selectors.eventWhen(task)));
+      if (prep.length) chips.push(h('span', { class: 'chip chip-warn', title: prep.map((p) => 'Preparar: ' + p.title).join('\n') }, '⚠ preparación pendiente (' + prep.length + ')'));
+      if (done && task.status !== 'done' && task.status !== 'cancelled') chips.push(h('span', { class: 'chip' }, 'pasado'));
+    }
     chips.push(h('span', { class: 'chip', title: 'Prioridad de la tarea' }, 'P' + task.priority));
     if (task.pinned) chips.push(h('span', { class: 'chip chip-ok', title: 'Fijada arriba' }, '📌 fijada'));
     if (opts.showList && list) chips.push(h('span', { class: 'chip', style: { color: list.color }, title: 'Lista' }, '■ ' + list.name));
-    if (task.deadline) chips.push(h('span', { class: 'chip ' + T.selectors.deadlineClass(task), title: 'Fecha límite' }, '📅 ' + time.relativeDayLabel(task.deadline)));
-    const tc = timeChip(task, done);
+    if (task.deadline && !isEv) chips.push(h('span', { class: 'chip ' + T.selectors.deadlineClass(task), title: 'Fecha límite' }, '📅 ' + time.relativeDayLabel(task.deadline)));
+    const tc = isEv ? null : timeChip(task, done);
     if (tc) chips.push(tc);
     if (blocked) chips.push(h('span', { class: 'chip chip-danger', title: T.selectors.blockReasons(task).join('\n') }, '🔒 bloqueada'));
     if (task.dependsOn.length) chips.push(h('span', { class: 'chip', title: 'Dependencias' }, '🔗 ' + task.dependsOn.length));
@@ -24,7 +31,7 @@
     task.tags.forEach((t) => chips.push(h('span', { class: 'chip' }, '#' + t)));
     if (task.status === 'doing') chips.push(h('span', { class: 'chip chip-ok' }, 'En curso'));
     if (task.status === 'cancelled') chips.push(h('span', { class: 'chip' }, 'Cancelada'));
-    const scoreEl = !done && T.selectors.scoreBadge ? T.selectors.scoreBadge(task) : null;
+    const scoreEl = !done && !isEv && T.selectors.scoreBadge ? T.selectors.scoreBadge(task) : null;
     const li = h('li', {
       class: 'task-row' + (done ? ' done' : '') + (blocked ? ' blocked' : '') + (T.ui.selectedTaskId === task.id ? ' selected' : ''),
       style: { '--list-color': list ? list.color : '' }, tabindex: '0', 'aria-label': task.title + (done ? ' (hecha)' : '') + (blocked ? ' (bloqueada)' : ''),
@@ -71,6 +78,7 @@
       h('h1', null, (list.icon ? list.icon + ' ' : '') + list.name),
       h('span', { class: 'chip', title: 'Prioridad de la lista' }, 'P' + list.priority),
       h('span', { class: 'grow' }),
+      h('button', { class: 'btn', onclick: () => T.taskForm.newEvent(list.id) }, '📅 Nuevo evento'),
       h('button', { class: 'btn', onclick: () => T.listForm.open(list) }, '✎ Editar lista'),
       h('button', { class: 'btn btn-danger', onclick: () => T.listForm.remove(list) }, 'Borrar'));
     const tabs = h('div', { class: 'tabs', role: 'tablist' },
@@ -85,7 +93,8 @@
     }
     const groupBy = T.prefs.get('groupBy', 'none'), showDone = T.prefs.get('showDone', false);
     const all = T.store.tasksOf(list.id);
-    const active = T.selectors.sortTasks(all.filter(model.isActive));
+    const active = T.selectors.sortTasks(all.filter((t) => model.isActive(t) && !model.isEvent(t)));
+    const upcoming = T.selectors.eventsBetween(Date.now(), Infinity, list.id).filter((t) => model.isActive(t));
     const finished = all.filter(model.isFinished).sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
     let content;
     if (groupBy === 'status') {
@@ -96,6 +105,7 @@
     } else content = taskList(active, { empty: all.length ? 'Todo hecho 🎉' : 'Añade la primera tarea con el campo de arriba.' });
     mount(el, header, tabs,
       T.taskForm.quickAdd(list.id),
+      upcoming.length ? [h('h3', { class: 'group-title' }, '📅 Próximos eventos (' + upcoming.length + ')'), taskList(upcoming)] : null,
       h('div', { class: 'row', style: { marginBottom: '.6rem' } },
         h('label', { class: 'row small' }, 'Agrupar: ', h('select', { id: 'lv-group', class: 'input', style: { width: 'auto' }, onchange: (e) => { T.prefs.set('groupBy', e.target.value); T.app.refresh(); } },
           options([['none', 'Sin agrupar'], ['status', 'Por estado']], groupBy))),

@@ -17,6 +17,11 @@
     1: (d) => {
       d.tasks = (d.tasks || []).map((t) => Object.assign({ timeLog: [] }, t));
       return d;
+    },
+    // 2 → 3: eventos (tareas con fecha y hora fijas)
+    2: (d) => {
+      d.tasks = (d.tasks || []).map((t) => Object.assign({ kind: 'task', eventStart: null, eventEnd: null }, t));
+      return d;
     }
   };
 

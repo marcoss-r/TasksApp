@@ -2,7 +2,17 @@
 // Arista: prerequisito → dependiente (task.dependsOn contiene los prerequisitos).
 (function (root) {
   'use strict';
-  const isFinished = (t) => t.status === 'done' || t.status === 'cancelled';
+  // Igual que model.isFinished: un evento cuya hora de fin ya pasó cuenta como terminado
+  function isFinished(t) {
+    if (t.status === 'done' || t.status === 'cancelled') return true;
+    if (t.kind === 'event' && t.eventStart) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(t.eventEnd || t.eventStart);
+      if (!m) return false;
+      const end = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime() + (t.eventEnd ? 0 : 3600000);
+      return end <= Date.now();
+    }
+    return false;
+  }
   const index = (tasks) => (tasks instanceof Map ? tasks : new Map(tasks.map((t) => [t.id, t])));
 
   // ¿Añadir «taskId depende de depId» crea un ciclo? Devuelve el ciclo [taskId, depId, …, taskId] o null.
