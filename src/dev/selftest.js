@@ -122,6 +122,23 @@
     T.app.selectTask(null); await frame();
   });
 
+  add('mapa global: todas las listas, agrupación, filtro por lista', async () => {
+    T.prefs.set('graph:global:group', true);
+    location.hash = '#/map'; await frame(); await wait(300);
+    let cy = T.graphView.cy;
+    const active = T.store.getState().tasks.length;
+    assert(cy && cy.nodes('[kind="task"]').length === active, 'todas las tareas: ' + cy.nodes('[kind="task"]').length + '/' + active);
+    assert(cy.nodes('[kind="group"]').length >= 2 && cy.nodes('.ghost').length === 0, 'grupos por lista y sin fantasmas');
+    const crossEdge = cy.edges().filter((e) => e.source().data('parent') !== e.target().data('parent')).length;
+    assert(crossEdge >= 1, 'dependencia entre listas');
+    const first = T.store.getState().lists[0];
+    T.prefs.set('graph:global:hidden', [first.id]); T.app.refresh(); await frame(); await wait(200);
+    cy = T.graphView.cy;
+    assert(cy.nodes('[kind="task"]').every((n) => T.store.get(n.id()).listId !== first.id), 'filtro por lista');
+    assert(document.querySelector('.legend').textContent.includes('Mapa ST'), 'leyenda');
+    T.prefs.set('graph:global:hidden', []);
+  });
+
   async function run() {
     const out = [];
     let fails = 0;

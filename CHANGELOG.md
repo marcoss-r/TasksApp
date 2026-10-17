@@ -45,3 +45,8 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - Zoom, pan, clic abre el detalle, filtro por estado, resaltar ruta crítica (con duración), ajustar y reordenar. Se conserva el zoom/pan entre re-renderizados.
 - **Decisión:** crear dependencias arrastrando entre nodos (opcional) no se implementa; se hace desde el panel de detalle.
 
+## Fase 6 — Mapa global
+- Vista `#/map`: todas las listas, color de nodo = color de su lista, agrupación opcional por lista (compound nodes), leyenda, filtros por lista y por estado, dependencias entre listas como aristas normales, ruta crítica global.
+- Con más de 500 tareas, el filtro por defecto pasa a «Pendientes» (rendimiento, §8).
+- **Decisión:** filtros del mapa guardados como preferencias de interfaz (`taskmap_ui`).
+

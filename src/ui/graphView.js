@@ -142,7 +142,8 @@
     cy = window.cytoscape({ container: canvas, elements: built.els, style: style(), wheelSensitivity: 0.3, minZoom: 0.1, maxZoom: 3, boxSelectionEnabled: false });
     cy.scratch('_key', key);
     const vp = viewports[key];
-    cy.layout({ name: 'dagre', rankDir: 'LR', nodeSep: 25, rankSep: 70, edgeSep: 10, fit: !vp, padding: 30, animate: false }).run();
+    const grouped = opts.scope === 'global' && filters.group; // dagre no reserva sitio para la etiqueta del grupo: más separación
+    cy.layout({ name: 'dagre', rankDir: 'LR', nodeSep: grouped ? 70 : 25, rankSep: grouped ? 90 : 70, edgeSep: 10, spacingFactor: grouped ? 1.25 : 1, fit: !vp, padding: 30, animate: false }).run();
     if (vp && vp.n === cy.nodes().length) { cy.zoom(vp.zoom); cy.pan(vp.pan); } else cy.fit(undefined, 30);
     cy.on('tap', 'node', (e) => {
       const d = e.target.data();
@@ -152,4 +153,12 @@
   }
 
   T.graphView = { render, buildElements, destroy, get cy() { return cy; } };
+  T.views.globalMap = {
+    title: () => 'Mapa global', destroy,
+    render(el) {
+      const body = h('div');
+      mount(el, h('div', { class: 'view-header' }, h('h1', null, '🕸️ Mapa global'), h('span', { class: 'muted' }, 'Todas las listas; color = lista; las flechas cruzan listas')), body);
+      render(body, { scope: 'global' });
+    }
+  };
 })();
