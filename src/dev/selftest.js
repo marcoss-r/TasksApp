@@ -68,6 +68,19 @@
     assert(document.querySelector('#view h1').textContent.includes('Mi día'), 'Mi día');
   });
 
+  add('prioridad: cambiar la prioridad de una lista reordena «Siguiente» en vivo', async () => {
+    const work = T.store.addList({ name: 'Trabajo ST', priority: 1 });
+    const fun = T.store.addList({ name: 'Ocio ST', priority: 10 });
+    T.store.addTask({ listId: work.id, title: 'ST trabajo', priority: 5 });
+    T.store.addTask({ listId: fun.id, title: 'ST ocio', priority: 5 });
+    location.hash = '#/next'; await frame();
+    const order = () => [...document.querySelectorAll('#view .task-title')].map((e) => e.textContent).filter((t) => t.startsWith('ST '));
+    assert(order()[0] === 'ST trabajo', 'antes: ' + order());
+    T.store.updateList(work.id, { priority: 10 }); T.store.updateList(fun.id, { priority: 1 }); await frame();
+    assert(order()[0] === 'ST ocio', 'después: ' + order());
+    assert(document.querySelector('#view .score').title.includes('¿Por qué'), 'desglose');
+  });
+
   async function run() {
     const out = [];
     let fails = 0;

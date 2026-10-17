@@ -388,7 +388,7 @@ Cada fase termina con: tests en verde, comprobación manual en el navegador, ent
   *Aceptación*: crear/editar/borrar entidades persiste tras cerrar y reabrir Chrome; tras borrar los datos de navegación, la app ofrece restaurar desde el archivo vinculado y lo recupera todo; export→import reproduce el estado.
 - [x] **Fase 2 — Listas y tareas (CRUD)**: barra lateral, vista de lista, alta rápida, panel de detalle, completar/deshacer, checklist.
   *Aceptación*: flujo completo tipo To Do sin prioridades compuestas.
-- [ ] **Fase 3 — Motor de prioridades**: `priority.js` con los tres modelos, modificadores y desglose; orden de las vistas por puntuación; vista “Siguiente”.
+- [x] **Fase 3 — Motor de prioridades**: `priority.js` con los tres modelos, modificadores y desglose; orden de las vistas por puntuación; vista “Siguiente”.
   *Aceptación*: tests de los casos A–D; cambiar prioridad de una lista reordena en vivo.
 - [ ] **Fase 4 — Dependencias y bloqueos**: `graph.js` (DAG, ciclos, topológico, estado bloqueado, ruta crítica), UI de selección, herencia de prioridad.
   *Aceptación*: un ciclo se rechaza con mensaje; completar un prerequisito desbloquea la dependiente.

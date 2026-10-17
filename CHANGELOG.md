@@ -26,3 +26,11 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - **Decisión:** `@lunes`…`@domingo` = próxima aparición incluyendo hoy; `@05/01` ya pasado → año siguiente.
 - **Decisión:** preferencias de interfaz (agrupar, mostrar completadas, última lista) en `localStorage` `taskmap_ui`; no forman parte de los datos.
 
+## Fase 3 — Motor de prioridades
+- `core/priority.js`: pesos `(11−p)/10`, modelos multiplicativo con exponentes (por defecto α=1, β=0.7), aditivo y lexicográfico; urgencia por deadline con horas libres reales; antigüedad; herencia λ por dependencias; fijadas arriba; desglose «¿por qué está aquí?» (tooltip de la puntuación).
+- `core/availability.js` adelantado a esta fase porque la urgencia lo necesita (`freeSlots`, `freeMinutesBetween`, franjas).
+- Vistas ordenadas por puntuación efectiva; «Siguiente» = top N ejecutable global. Tests de los casos A–D y de los modificadores.
+- **Decisión:** sin disponibilidad definida, la urgencia usa horas de calendario (H = 7 días).
+- **Decisión:** la estimación usada en la urgencia es lo que queda (`estimateMin − spentMin`); sin estimación se toman 25 min (ajustable `planner.defaultEstimateMin`).
+- **Decisión:** la caché de puntuaciones se invalida con cada cambio y cada 5 min.
+
