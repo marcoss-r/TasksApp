@@ -12,6 +12,11 @@
       d.lists = (d.lists || []).map((l) => model.createList(l));
       d.tasks = (d.tasks || []).map((t) => model.createTask(t));
       return d;
+    },
+    // 1 → 2: registro de tiempo por sesión (estadísticas por semana)
+    1: (d) => {
+      d.tasks = (d.tasks || []).map((t) => Object.assign({ timeLog: [] }, t));
+      return d;
     }
   };
 

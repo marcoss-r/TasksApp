@@ -59,3 +59,10 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - **Decisión:** una lista va «en déficit» si se retrasa medio bloque respecto a un reparto uniforme o si ya no le queda ventana; así el ocio no ocupa siempre el primer bloque. Fuera de sus franjas preferidas, la puntuación de la lista se multiplica por 0,5.
 - **Decisión:** arrastrar bloques = intercambiar tareas entre bloques de foco (los horarios los fija el método); los bloques editados quedan fijados.
 
+## Fase 8 — Temporizador
+- `ui/timer.js`: foco/descanso con cuenta atrás calculada con `Date.now()` (no con ticks) + `setTimeout` al fin exacto; Flowtime cuenta hacia arriba y propone descanso ≈ 1/5. Pausa, reanudar, terminar antes, descartar. Sobrevive a recargas (`localStorage` `taskmap_timer`) y avisa si el bloque terminó con la app cerrada.
+- Al terminar: pitido con Web Audio (el `AudioContext` se crea en el clic de inicio para poder sonar en segundo plano), notificación del sistema (permiso pedido al primer inicio), aviso destacado en la app y título «⏰ ¡Tiempo!».
+- Cierre del bloque: «✓ Terminada» / «Continuar en el siguiente» / «Registrar y parar»; suma a `spentMin`; si supera la estimación, avisa y ofrece reestimar. Descansos corto/largo según el método.
+- Inicio desde el detalle de tarea (sección Tiempo con barra estimado/real), desde un bloque del plan (▶) o desde «Siguiente tarea ahora». Mini temporizador en la barra superior.
+- **Esquema 2**: `task.timeLog` (`{date, minutes, at}`) para estadísticas por semana; migración 1 → 2.
+

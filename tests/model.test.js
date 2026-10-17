@@ -31,6 +31,9 @@ test('migraciones: volcado sin versión → actual; versión futura → error', 
   const d = migrations.migrate({ lists: [{ id: 'lst_1', name: 'A', priority: 2 }], tasks: [{ id: 'tsk_1', listId: 'lst_1', title: 'T' }] });
   assert.equal(d.schemaVersion, migrations.CURRENT);
   assert.equal(d.tasks[0].status, 'todo');
+  assert.deepEqual(d.tasks[0].timeLog, []);
+  const v1 = migrations.migrate({ schemaVersion: 1, lists: [], tasks: [{ id: 'tsk_2', listId: 'l', title: 'x', status: 'todo', priority: 3, dependsOn: [], blockers: [] }] });
+  assert.deepEqual(v1.tasks[0].timeLog, [], 'migración 1 → 2');
   assert.equal(d.settings.priority.beta, 0.7);
   assert.ok(d.availability.weekly.mon);
   assert.throws(() => migrations.migrate({ schemaVersion: 999, lists: [], tasks: [] }), /más nueva/);

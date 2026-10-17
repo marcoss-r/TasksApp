@@ -106,6 +106,12 @@
     commit({ put: { tasks: [t] } }, 'task');
     return t;
   }
+  // Suma tiempo trabajado (temporizador) a spentMin y al registro diario
+  function logTime(id, minutes) {
+    const t = byId.get(id); if (!t || !(minutes > 0)) return null;
+    const m = Math.max(1, Math.round(minutes));
+    return updateTask(id, { spentMin: (t.spentMin || 0) + m, timeLog: (t.timeLog || []).concat([{ date: T.time.todayISO(), minutes: m, at: model.timestamp() }]) });
+  }
   function toggleDone(id) {
     const t = byId.get(id); if (!t) return null;
     return updateTask(id, { status: t.status === 'done' ? 'todo' : 'done' });
@@ -178,7 +184,7 @@
     init, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); }, getState: () => state,
     get: (id) => byId.get(id), isEmpty: () => !state.lists.length && !state.tasks.length,
     tasksOf: (listId) => state.tasks.filter((t) => t.listId === listId),
-    addList, updateList, reorderLists, deleteList, restore, addTask, updateTask, toggleDone, deleteTask, addDependency, removeDependency,
+    addList, updateList, reorderLists, deleteList, restore, addTask, updateTask, logTime, toggleDone, deleteTask, addDependency, removeDependency,
     updateSettings, setAvailability, savePlan, deletePlan, snapshot, replaceAll
   };
 })();

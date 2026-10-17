@@ -5,7 +5,7 @@
   const dep = (name) => (isNode ? require('./' + name + '.js') : root.TaskMap[name]);
   const time = dep('time');
 
-  const SCHEMA_VERSION = 1;
+  const SCHEMA_VERSION = 2;
   const STATUSES = ['todo', 'doing', 'done', 'cancelled'];
   const STATUS_LABELS = { todo: 'Pendiente', doing: 'En curso', done: 'Hecha', cancelled: 'Cancelada' };
   const ENERGIES = ['low', 'medium', 'high'];
@@ -50,7 +50,7 @@
       spentMin: f.spentMin || 0, splittable: f.splittable !== false, energy: ENERGIES.includes(f.energy) ? f.energy : 'medium',
       dependsOn: (f.dependsOn || []).slice(), blockers: (f.blockers || []).map((b) => Object.assign({}, b)),
       checklist: (f.checklist || []).map((c) => Object.assign({}, c)), tags: (f.tags || []).slice(), recurrence: f.recurrence || null,
-      pinned: !!f.pinned, myDay: f.myDay || null,
+      pinned: !!f.pinned, myDay: f.myDay || null, timeLog: (f.timeLog || []).map((e) => Object.assign({}, e)),
       createdAt: f.createdAt || now, updatedAt: f.updatedAt || now, completedAt: f.completedAt || null, lastTouchedAt: f.lastTouchedAt || now
     };
   }

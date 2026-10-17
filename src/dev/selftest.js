@@ -164,6 +164,26 @@
     assert(document.querySelector('#view .block strong') || document.body.textContent.includes('No hay ninguna'), 'siguiente tarea ahora');
   });
 
+  add('temporizador: fin de bloque → aviso, registro de tiempo, terminada y descanso', async () => {
+    const l = T.store.getState().lists[0];
+    const t = T.store.addTask({ listId: l.id, title: 'Cronometrada', estimateMin: 1 });
+    T.store.updateTask(t.id, { spentMin: 1 });
+    T.timer.startTask(t.id, 0.02); // 1,2 s
+    await frame();
+    assert(/⏱/.test(document.getElementById('timer-mini').textContent), 'mini temporizador');
+    await wait(1600);
+    assert(document.querySelector('.banner.alarm'), 'aviso destacado');
+    assert(document.title.startsWith('⏰'), 'título de la pestaña: ' + document.title);
+    const btn = [...document.querySelectorAll('.modal .btn')].find((b) => b.textContent.includes('Terminada'));
+    assert(btn, 'diálogo de cierre');
+    btn.click(); await frame();
+    const done = T.store.get(t.id);
+    assert(done.status === 'done' && done.spentMin === 2 && done.timeLog.length === 1, 'registro: ' + JSON.stringify([done.status, done.spentMin, done.timeLog]));
+    assert(T.timer.state() && T.timer.state().mode === 'break', 'descanso iniciado');
+    T.timer.discard(); await frame();
+    assert(!T.timer.state() && !document.title.startsWith('⏰'), 'descartado');
+  });
+
   async function run() {
     const out = [];
     let fails = 0;
