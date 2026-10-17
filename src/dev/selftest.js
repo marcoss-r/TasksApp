@@ -36,6 +36,38 @@
     assert(T.backup.parseBackup('{"x":1}').errors, 'debe rechazar JSON inválido');
   });
 
+  const $ = (s) => document.querySelector(s);
+  const frame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 20)));
+  function type(el, value, key) {
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    if (key) el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+  }
+
+  add('UI: alta rápida, completar/deshacer, detalle y checklist', async () => {
+    const list = T.store.getState().lists[0];
+    location.hash = '#/list/' + list.id; await frame();
+    type($('#quick-add'), 'Llamar a Ana !2 @mañana ~45m #casa', 'Enter'); await frame();
+    const t = T.store.getState().tasks.find((x) => x.title === 'Llamar a Ana');
+    assert(t && t.priority === 2 && t.estimateMin === 45 && t.deadline && t.tags[0] === 'casa', 'alta rápida: ' + JSON.stringify(t));
+    const row = $('[data-task-id="' + t.id + '"]');
+    assert(row, 'fila visible');
+    row.querySelector('.check').click(); await frame();
+    assert(T.store.get(t.id).status === 'done' && T.store.get(t.id).completedAt, 'completada');
+    $('.toast button').click(); await frame();
+    assert(T.store.get(t.id).status === 'todo', 'deshacer');
+    $('[data-task-id="' + t.id + '"]').click(); await frame();
+    assert(!$('#detail').classList.contains('hidden'), 'panel abierto');
+    type($('#td-title'), 'Llamar a Ana (v2)'); await frame();
+    type($('#td-check-add'), 'Buscar teléfono', 'Enter'); await frame();
+    const t2 = T.store.get(t.id);
+    assert(t2.title === 'Llamar a Ana (v2)' && t2.checklist.length === 1, 'detalle: ' + JSON.stringify([t2.title, t2.checklist]));
+    T.app.selectTask(null); await frame();
+    location.hash = '#/my-day'; await frame();
+    assert(document.querySelector('#view h1').textContent.includes('Mi día'), 'Mi día');
+  });
+
   async function run() {
     const out = [];
     let fails = 0;

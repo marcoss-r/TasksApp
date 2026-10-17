@@ -386,7 +386,7 @@ Cada fase termina con: tests en verde, comprobación manual en el navegador, ent
   *Aceptación*: con doble clic sobre `index.html` la app abre en Chrome sin errores en consola y navega entre vistas vacías; `diagnostico.html` confirma IndexedDB, File System Access, Notification y Web Audio; `npm test` ejecuta un test de ejemplo que carga un módulo de `core/`.
 - [x] **Fase 1 — Datos**: `model.js`, `db.js`, `store.js`, migraciones, export/import JSON, archivo de datos vinculado con asistente de primer arranque e indicador de estado.
   *Aceptación*: crear/editar/borrar entidades persiste tras cerrar y reabrir Chrome; tras borrar los datos de navegación, la app ofrece restaurar desde el archivo vinculado y lo recupera todo; export→import reproduce el estado.
-- [ ] **Fase 2 — Listas y tareas (CRUD)**: barra lateral, vista de lista, alta rápida, panel de detalle, completar/deshacer, checklist.
+- [x] **Fase 2 — Listas y tareas (CRUD)**: barra lateral, vista de lista, alta rápida, panel de detalle, completar/deshacer, checklist.
   *Aceptación*: flujo completo tipo To Do sin prioridades compuestas.
 - [ ] **Fase 3 — Motor de prioridades**: `priority.js` con los tres modelos, modificadores y desglose; orden de las vistas por puntuación; vista “Siguiente”.
   *Aceptación*: tests de los casos A–D; cambiar prioridad de una lista reordena en vivo.

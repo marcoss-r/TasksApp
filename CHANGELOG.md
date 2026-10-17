@@ -19,3 +19,10 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - **Decisión:** disponibilidad por defecto: L–V 18–21, sáb 10–13 y 17–20, dom 10–13 (editable).
 - Autoprueba de integración `?selftest` (`src/dev/selftest.js`) con base de datos aparte `taskmap_selftest_db`.
 
+## Fase 2 — Listas y tareas (CRUD)
+- Barra lateral con vistas y listas (color, icono, prioridad, nº pendientes, reordenables arrastrando). Modal de lista (crear/editar/borrar con deshacer).
+- Vista de lista con pestañas Tareas | Mapa, alta rápida (`core/quickadd.js`: `!N`, `@hoy/@mañana/@viernes/@30/10/@+3`, `@18:00`, `~45m/~1h30m`, `#etiqueta`), agrupar por estado, mostrar completadas.
+- Panel de detalle: todos los campos, deadline con hora opcional, descripción en Markdown ligero (seguro), checklist, Mi día, fijar, borrar con deshacer. Vistas Mi día, Siguiente (provisional) y Buscar.
+- **Decisión:** `@lunes`…`@domingo` = próxima aparición incluyendo hoy; `@05/01` ya pasado → año siguiente.
+- **Decisión:** preferencias de interfaz (agrupar, mostrar completadas, última lista) en `localStorage` `taskmap_ui`; no forman parte de los datos.
+

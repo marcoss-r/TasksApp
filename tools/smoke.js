@@ -45,6 +45,12 @@ async function main() {
     console.log('SELFTEST:\n' + (await evaluate('window.__selftestResult')));
   }
   if (process.env.EVAL) console.log('EVAL:', JSON.stringify(await evaluate(process.env.EVAL)));
+  if (process.env.SHOT) { // SHOT=archivo.png [SHOT_EVAL=js a ejecutar antes]
+    await send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+    if (process.env.SHOT_EVAL) { await evaluate(process.env.SHOT_EVAL); await sleep(1500); }
+    const shot = await send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(process.env.SHOT, Buffer.from(shot.result.data, 'base64'));
+  }
   if (process.env.VERBOSE) logs.forEach((l) => console.log(l));
   problems.forEach((p) => console.log(p));
   console.log(problems.length ? problems.length + ' errores de consola' : 'Sin errores de consola');
