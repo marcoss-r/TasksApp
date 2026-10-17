@@ -17,6 +17,9 @@
             onchange: (e) => T.store.updateSettings({ nextCount: Math.max(1, +e.target.value || 10) }) })),
         h('label', { class: 'row' }, h('input', { id: 'set-notif', type: 'checkbox', checked: s.notifications, onchange: (e) => T.store.updateSettings({ notifications: e.target.checked }) }), 'Notificaciones del sistema al terminar un bloque'),
         h('label', { class: 'row' }, h('input', { id: 'set-sound', type: 'checkbox', checked: s.sound, onchange: (e) => T.store.updateSettings({ sound: e.target.checked }) }), 'Sonido al terminar un bloque'),
+        h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => T.demo.load() }, '🧪 Cargar datos de demostración'),
+          h('span', { class: 'muted small' }, 'Sustituye las listas y tareas actuales.')),
+        h('p', { class: 'muted small' }, 'Atajos: N nueva tarea · / buscar · G mapa global · P planificador · Esc cerrar panel.'),
         h('p', { class: 'muted small' }, 'Diagnóstico de compatibilidad: ', h('a', { href: 'diagnostico.html' }, 'diagnostico.html'))));
   }
 

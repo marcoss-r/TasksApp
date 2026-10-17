@@ -70,3 +70,11 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - Ajustes → Laboratorio: selector de modelo, deslizadores (α, β, peso aditivo, k, H, λ, antigüedad por día y tope), tabla A–D con el orden resultante, ranking real (top 25) con cambio de puesto respecto a la fórmula guardada y desglose por fila. Guardar / descartar / valores por defecto.
 - **Decisión:** el borrador del laboratorio no se aplica hasta pulsar «Guardar».
 
+## Fase 10 — Pulido
+- Atajos (`utils/keyboard.js`): N nueva tarea, / buscar, G mapa global, P planificador, Esc cierra panel / limpia la búsqueda (ignorados al escribir o con un modal abierto).
+- Búsqueda global (título, descripción, etiquetas y checklist; sin acentos). Datos de demostración incrustados (`data/demo.js`, 4 listas y 16 tareas con dependencias entre listas, bloqueos, cuotas y franjas), accesibles desde Ajustes y desde «Mi día» vacío.
+- Estadísticas (`core/stats.js` + vista): tiempo por lista y por día de la semana (navegable), estimado vs. real por lista y mayores desviaciones.
+- Accesibilidad: enlace «Saltar al contenido», `aria-label` en controles de icono, foco atrapado en modales y restaurado al cerrar, filas de tarea navegables con teclado, el estado nunca solo por color (chips con texto, bordes y formas en los mapas).
+- Copias rotativas diarias: ya disponibles desde la fase 1 (vincular carpeta).
+- Rendimiento medido en Chrome headless: lista de 2 000 tareas ≈ 165 ms por render completo.
+

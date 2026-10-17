@@ -13,6 +13,8 @@
     const d = new Date();
     mount(el,
       h('div', { class: 'view-header' }, h('h1', null, '☀️ Mi día'), h('span', { class: 'muted' }, d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }))),
+      T.store.isEmpty() ? h('div', { class: 'card row', style: { marginBottom: '1rem' } }, h('span', { class: 'grow' }, '¿Primera vez? Crea una lista con ＋ en la barra lateral o prueba la app con datos de ejemplo.'),
+        h('button', { class: 'btn btn-primary', onclick: () => T.demo.load() }, '🧪 Cargar datos de demostración')) : null,
       T.taskForm.quickAdd(null, { myDay: time.todayISO() }),
       myDayExtras.map((fn) => fn()),
       T.taskList(tasks, { showList: true, empty: 'Nada para hoy. Añade tareas a «Mi día» desde su panel de detalle, o con el campo de arriba. Las tareas que vencen hoy aparecen solas.' }));

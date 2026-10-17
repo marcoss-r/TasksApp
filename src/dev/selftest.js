@@ -199,6 +199,51 @@
     T.store.updateSettings({ priority: T.priority.DEFAULTS });
   });
 
+  const key = (k) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+
+  add('pulido: demo, atajos, búsqueda, estadísticas', async () => {
+    T.demo.load(); await frame();
+    [...document.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Sustituir').click();
+    await wait(300);
+    const s = T.store.getState();
+    assert(s.lists.length === 4 && s.tasks.length === 16, 'demo: ' + s.lists.length + '/' + s.tasks.length);
+    assert(!T.graph.cyclicIds(s.tasks).length, 'demo sin ciclos');
+    document.activeElement.blur();
+    key('g'); await frame();
+    assert(location.hash === '#/map', 'G → mapa');
+    key('p'); await frame();
+    assert(location.hash === '#/planner', 'P → planificador');
+    key('n'); await wait(120);
+    assert(document.activeElement.id === 'quick-add', 'N → alta rápida');
+    document.activeElement.blur();
+    key('/'); await frame();
+    assert(document.activeElement.id === 'global-search', '/ → buscar');
+    type($('#global-search'), 'pint'); await frame();
+    assert(location.hash === '#/search/pint' && document.querySelectorAll('#view .task-row').length === 2, 'búsqueda');
+    key('Escape'); await frame();
+    T.app.selectTask(s.tasks[1].id); await frame();
+    key('Escape'); await frame();
+    assert(!T.ui.selectedTaskId, 'Esc cierra el panel');
+    location.hash = '#/stats'; await frame();
+    assert(document.querySelector('#view').textContent.includes('Real / estimado global'), 'estadísticas');
+  });
+
+  add('rendimiento: 2000 tareas en una lista', async () => {
+    const l = T.store.addList({ name: 'Carga' });
+    const tasks = [];
+    for (let i = 0; i < 2000; i++) tasks.push(T.model.createTask({ listId: l.id, title: 'Tarea de carga ' + i, priority: 1 + (i % 10), estimateMin: 25, deadline: i % 7 ? null : T.time.addDays(T.time.todayISO(), i % 30) }));
+    const snap = T.store.snapshot();
+    await T.store.replaceAll(Object.assign(snap, { tasks: snap.tasks.concat(tasks) }));
+    location.hash = '#/list/' + l.id; await frame();
+    let t0 = performance.now(); T.app.renderAll(); const list = performance.now() - t0;
+    T.store.updateTask(tasks[5].id, { priority: 1 });
+    t0 = performance.now(); T.app.renderAll(); const afterChange = performance.now() - t0;
+    location.hash = '#/next'; await frame();
+    t0 = performance.now(); T.app.renderAll(); const next = performance.now() - t0;
+    window.__perf = { list: Math.round(list), afterChange: Math.round(afterChange), next: Math.round(next) };
+    assert(afterChange < 1500, 'render tras cambio: ' + JSON.stringify(window.__perf));
+  });
+
   async function run() {
     const out = [];
     let fails = 0;
