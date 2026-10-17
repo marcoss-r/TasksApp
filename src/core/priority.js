@@ -4,6 +4,7 @@
   'use strict';
   const isNode = typeof module !== 'undefined' && module.exports;
   const time = isNode ? require('./time.js') : root.TaskMap.time;
+  const model = isNode ? require('./model.js') : root.TaskMap.model;
 
   const MODES = { multiplicative: 'Multiplicativo con exponentes', additive: 'Aditivo ponderado', lexicographic: 'Lexicográfico (lista y luego tarea)' };
   const DEFAULTS = { mode: 'multiplicative', alpha: 1, beta: 0.7, additiveTaskWeight: 0.6, k: 1.5, horizonDays: 7, lambda: 0.9, agingRate: 0.02, agingCap: 0.5 };
@@ -26,7 +27,7 @@
     return Math.pow(wt, cfg.alpha) * Math.pow(wl, cfg.beta);
   }
 
-  const remainingMin = (task, def) => Math.max(0, (task.estimateMin == null ? def || 0 : task.estimateMin) - (task.spentMin || 0));
+  const remainingMin = model.remainingMin;
 
   // ctx: { now, freeMinutesUntil(ms, cap), horizonMinutes, defaultEstimateMin }
   function urgency(task, cfg, ctx) {

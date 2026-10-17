@@ -27,6 +27,8 @@
   const clampPriority = (p, def) => { const n = Math.round(Number(p)); return n >= 1 && n <= 10 ? n : def == null ? 5 : def; };
   const isFinished = (t) => t.status === 'done' || t.status === 'cancelled';
   const isActive = (t) => !isFinished(t);
+  // Tiempo restante = estimado − dedicado (nunca negativo). Sin estimación se usa defaultEstimateMin.
+  const remainingMin = (t, def) => Math.max(0, (t.estimateMin == null ? def || 0 : t.estimateMin) - (t.spentMin || 0));
 
   function emptyQuota() { return { minMinutesPerWeek: null, minPercentOfFree: null, maxMinutesPerDay: null, maxPercentOfFree: null }; }
 
@@ -125,7 +127,7 @@
   }
 
   const api = {
-    SCHEMA_VERSION, STATUSES, STATUS_LABELS, ENERGIES, ENERGY_LABELS, LIST_COLORS, newId, timestamp, clampPriority, isFinished, isActive,
+    SCHEMA_VERSION, STATUSES, STATUS_LABELS, ENERGIES, ENERGY_LABELS, LIST_COLORS, newId, timestamp, clampPriority, isFinished, isActive, remainingMin,
     emptyQuota, createList, createTask, createBlocker, createChecklistItem, defaultSettings, defaultAvailability,
     validateList, validateTask, validateAvailability, validateData
   };

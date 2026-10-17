@@ -199,6 +199,25 @@
     T.store.updateSettings({ priority: T.priority.DEFAULTS });
   });
 
+  add('tiempo: estimado, dedicado (pomodoros + a mano) y restante', async () => {
+    const l = T.store.getState().lists[0];
+    const t = T.store.addTask({ listId: l.id, title: 'Con tiempo', estimateMin: 60 });
+    T.store.logTime(t.id, 20, 'timer');
+    T.app.selectTask(t.id); await frame();
+    assert($('#td-spent').textContent === '20 min' && $('#td-remaining').textContent === '40 min', 'antes: ' + $('#td-remaining').textContent);
+    type($('#td-add-time'), '15', 'Enter'); await frame();
+    let x = T.store.get(t.id);
+    assert(x.spentMin === 35 && x.timeLog[1].source === 'manual' && $('#td-remaining').textContent === '25 min', 'añadir a mano: ' + x.spentMin);
+    type($('#td-add-time'), '-10', 'Enter'); await frame();
+    assert(T.store.get(t.id).spentMin === 25, 'corregir a la baja');
+    type($('#td-estimate'), '1h30m'); await frame();
+    assert(T.store.get(t.id).estimateMin === 90 && $('#td-remaining').textContent === '1 h 5 min', 'reestimar');
+    assert(document.querySelector('[data-task-id="' + t.id + '"]') === null || document.querySelector('[data-task-id="' + t.id + '"]').textContent.includes('quedan 1 h 5 min'), 'chip de la fila');
+    const s = T.selectors.scores();
+    assert(s.has(t.id), 'puntúa');
+    T.app.selectTask(null); await frame();
+  });
+
   const key = (k) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
 
   add('pulido: demo, atajos, búsqueda, estadísticas', async () => {

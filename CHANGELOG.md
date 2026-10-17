@@ -78,3 +78,10 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - Copias rotativas diarias: ya disponibles desde la fase 1 (vincular carpeta).
 - Rendimiento medido en Chrome headless: lista de 2 000 tareas ≈ 165 ms por render completo.
 
+## Tiempo de tarea: estimado, dedicado y restante
+- Nueva sección «Tiempo» en el detalle (justo tras los campos principales): **Estimado** (editable, admite `45`, `45m`, `1h`, `1h30m`), **Dedicado** (suma automática de los pomodoros + tiempo añadido a mano) y **Restante** = estimado − dedicado.
+- Añadir tiempo a mano: campo libre (`20`, `1h`, `-10` para corregir a la baja, nunca por debajo de 0), botones +5/+15/+25 y «Deshacer». Cada entrada del registro lleva `source: 'timer' | 'manual'` y cuenta en las estadísticas.
+- Las filas muestran «⏱ dedicado / estimado · quedan X» (o «+X» en aviso si se excede).
+- El tiempo restante tiene una única definición (`model.remainingMin`), que usan el planificador, la urgencia por deadline y «Siguiente tarea ahora». Sin estimación se toma `defaultEstimateMin` (25 min); una tarea excedida no se planifica hasta reestimarla.
+- **Decisión:** se elimina el campo editable «Registrado (min)»; las correcciones se hacen con tiempo negativo para que el registro diario siga cuadrando.
+

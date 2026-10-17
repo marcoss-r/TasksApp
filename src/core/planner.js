@@ -3,7 +3,7 @@
   'use strict';
   const isNode = typeof module !== 'undefined' && module.exports;
   const dep = (n) => (isNode ? require('./' + n + '.js') : root.TaskMap[n]);
-  const time = dep('time'), availability = dep('availability');
+  const time = dep('time'), availability = dep('availability'), model = dep('model');
   const MIN = 60000;
 
   const METHODS = {
@@ -17,7 +17,7 @@
 
   const isFinished = (t) => t.status === 'done' || t.status === 'cancelled';
   const openBlockers = (t) => (t.blockers || []).some((b) => !b.resolved);
-  const remainingOf = (t, def) => Math.max(0, (t.estimateMin == null ? def : t.estimateMin) - (t.spentMin || 0));
+  const remainingOf = model.remainingMin; // estimado − dedicado
 
   // Resta intervalos ocupados a los huecos libres
   function subtract(slots, busy) {

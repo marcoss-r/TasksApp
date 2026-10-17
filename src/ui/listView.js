@@ -16,8 +16,8 @@
     if (task.pinned) chips.push(h('span', { class: 'chip chip-ok', title: 'Fijada arriba' }, '📌 fijada'));
     if (opts.showList && list) chips.push(h('span', { class: 'chip', style: { color: list.color }, title: 'Lista' }, '■ ' + list.name));
     if (task.deadline) chips.push(h('span', { class: 'chip ' + T.selectors.deadlineClass(task), title: 'Fecha límite' }, '📅 ' + time.relativeDayLabel(task.deadline)));
-    if (task.estimateMin || task.spentMin) chips.push(h('span', { class: 'chip' + (task.estimateMin && task.spentMin > task.estimateMin ? ' chip-warn' : ''), title: 'Registrado / estimado' },
-      '⏱ ' + (task.spentMin ? time.formatDuration(task.spentMin) + ' / ' : '') + (task.estimateMin ? time.formatDuration(task.estimateMin) : '?')));
+    const tc = timeChip(task, done);
+    if (tc) chips.push(tc);
     if (blocked) chips.push(h('span', { class: 'chip chip-danger', title: T.selectors.blockReasons(task).join('\n') }, '🔒 bloqueada'));
     if (task.dependsOn.length) chips.push(h('span', { class: 'chip', title: 'Dependencias' }, '🔗 ' + task.dependsOn.length));
     if (task.checklist.length) chips.push(h('span', { class: 'chip' }, '☑ ' + task.checklist.filter((c) => c.done).length + '/' + task.checklist.length));
@@ -38,6 +38,17 @@
     scoreEl);
     li.style.setProperty('--list-color', list ? list.color : '');
     return li;
+  }
+
+  // «⏱ dedicado / estimado · quedan X» (o «+X» si se ha excedido)
+  function timeChip(task, done) {
+    const est = task.estimateMin, spent = task.spentMin || 0, f = time.formatDuration;
+    if (est == null && !spent) return null;
+    if (est == null) return h('span', { class: 'chip', title: 'Dedicado (sin estimación)' }, '⏱ ' + f(spent) + ' dedicados');
+    const rest = est - spent;
+    const tail = spent && !done ? (rest >= 0 ? ' · quedan ' + f(rest) : ' · +' + f(-rest)) : '';
+    return h('span', { class: 'chip' + (rest < 0 ? ' chip-warn' : ''), title: 'Dedicado / estimado' + (tail ? ' · restante' : '') },
+      '⏱ ' + (spent ? f(spent) + ' / ' : '') + f(est) + tail);
   }
 
   function toggle(task) {

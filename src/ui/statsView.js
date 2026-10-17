@@ -32,7 +32,7 @@
             h('button', { class: 'btn btn-sm', 'aria-label': 'Semana anterior', onclick: () => go(-1) }, '‹'),
             h('span', { class: 'small' }, time.formatDateEs(weekStart) + ' – ' + time.formatDateEs(time.addDays(weekStart, 6))),
             h('button', { class: 'btn btn-sm', 'aria-label': 'Semana siguiente', onclick: () => go(1), disabled: offset >= 0 }, '›')),
-          h('p', { class: 'muted small' }, 'Total registrado con el temporizador: ' + time.formatDuration(total)),
+          h('p', { class: 'muted small' }, 'Total dedicado (pomodoros + añadido a mano): ' + time.formatDuration(total)),
           listRows.length ? bars(listRows, listRows[0].value) : h('p', { class: 'empty' }, 'Sin tiempo registrado esta semana.'),
           h('h3', { style: { marginTop: '1rem' } }, 'Por día'),
           bars(perDay.days.map((d, i) => ({ label: time.formatDateEs(d), value: perDay.minutes[i] })), Math.max(...perDay.minutes))),

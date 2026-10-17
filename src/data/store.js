@@ -106,11 +106,15 @@
     commit({ put: { tasks: [t] } }, 'task');
     return t;
   }
-  // Suma tiempo trabajado (temporizador) a spentMin y al registro diario
-  function logTime(id, minutes) {
-    const t = byId.get(id); if (!t || !(minutes > 0)) return null;
-    const m = Math.max(1, Math.round(minutes));
-    return updateTask(id, { spentMin: (t.spentMin || 0) + m, timeLog: (t.timeLog || []).concat([{ date: T.time.todayISO(), minutes: m, at: model.timestamp() }]) });
+  // Suma tiempo dedicado a spentMin y al registro diario. source: 'timer' (pomodoros) | 'manual'.
+  // Con minutos negativos corrige a la baja, sin bajar de 0.
+  function logTime(id, minutes, source) {
+    const t = byId.get(id); if (!t || !minutes) return null;
+    let m = Math.round(minutes);
+    if (minutes > 0) m = Math.max(1, m);
+    m = Math.max(-(t.spentMin || 0), m);
+    if (!m) return null;
+    return updateTask(id, { spentMin: (t.spentMin || 0) + m, timeLog: (t.timeLog || []).concat([{ date: T.time.todayISO(), minutes: m, at: model.timestamp(), source: source || 'timer' }]) });
   }
   function toggleDone(id) {
     const t = byId.get(id); if (!t) return null;

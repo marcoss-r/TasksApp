@@ -25,6 +25,7 @@
 
   // Secciones que añaden otras fases: fn(task) → nodo
   const sections = [];
+  const topSections = []; // se muestran justo tras los campos principales (p. ej. Tiempo)
   const upd = (task, patch) => T.store.updateTask(task.id, patch);
 
   function section(title, ...kids) { return h('div', { class: 'detail-section' }, h('h3', null, title), ...kids); }
@@ -74,11 +75,8 @@
         h('label', { class: 'field' }, h('span', null, 'Estado'), h('select', { id: 'td-status', class: 'input', onchange: (e) => upd(task, { status: e.target.value }) },
           options(model.STATUSES.map((s) => [s, model.STATUS_LABELS[s]]), task.status))),
         h('label', { class: 'field' }, h('span', null, 'Energía'), h('select', { id: 'td-energy', class: 'input', onchange: (e) => upd(task, { energy: e.target.value }) },
-          options(model.ENERGIES.map((s) => [s, model.ENERGY_LABELS[s]]), task.energy))),
-        h('label', { class: 'field' }, h('span', null, 'Estimación (min)'), h('input', { id: 'td-estimate', class: 'input', type: 'number', min: 0, step: 5, value: task.estimateMin == null ? '' : task.estimateMin,
-          onchange: (e) => upd(task, { estimateMin: e.target.value === '' ? null : Math.max(0, Math.round(+e.target.value)) }) })),
-        h('label', { class: 'field' }, h('span', null, 'Registrado (min)'), h('input', { id: 'td-spent', class: 'input', type: 'number', min: 0, value: task.spentMin,
-          onchange: (e) => upd(task, { spentMin: Math.max(0, Math.round(+e.target.value || 0)) }) }))),
+          options(model.ENERGIES.map((s) => [s, model.ENERGY_LABELS[s]]), task.energy)))),
+      topSections.map((fn) => fn(task)),
       h('div', { class: 'detail-section' }, deadlineInputs(task)),
       h('div', { class: 'detail-section row' },
         h('label', { class: 'row' }, h('input', { id: 'td-split', type: 'checkbox', checked: task.splittable, onchange: (e) => upd(task, { splittable: e.target.checked }) }), 'Se puede repartir en varias sesiones')),
@@ -98,5 +96,5 @@
       } }, '🗑 Borrar tarea')));
   }
 
-  T.views.taskDetail = { render, sections, section, mdLite };
+  T.views.taskDetail = { render, sections, topSections, section, mdLite };
 })();

@@ -135,7 +135,7 @@
     ]).then((v) => {
       clearAlarm();
       if (!v) { discardIfEnded(); return; }
-      if (t) T.store.logTime(taskId, minutes);
+      if (t) T.store.logTime(taskId, minutes, 'timer');
       if (v === 'done' && t) T.store.updateTask(taskId, { status: 'done' });
       state = Object.assign({}, state, { count });
       if (v === 'stop') discard();
@@ -188,17 +188,70 @@
   }
 
   // Sección «Tiempo» en el detalle de tarea
+  // Añade (o resta, con «-10») tiempo dedicado a mano, con deshacer
+  function addTime(task, minutes) {
+    if (!minutes) return;
+    const before = { spentMin: task.spentMin, timeLog: (task.timeLog || []).slice() };
+    if (!T.store.logTime(task.id, minutes, 'manual')) return;
+    T.toast.show((minutes > 0 ? 'Añadidos ' : 'Restados ') + time.formatDuration(Math.abs(minutes)) + ' a «' + task.title + '»',
+      { action: { label: 'Deshacer', fn: () => T.store.updateTask(task.id, before, { silentTouch: true }) } });
+    if (minutes > 0) overEstimateCheck(task.id);
+  }
+  const compact = (m) => (m == null ? '' : m < 60 ? m + 'm' : Math.floor(m / 60) + 'h' + (m % 60 ? m % 60 + 'm' : ''));
+  function parseSigned(text) {
+    const m = /^\s*([+-]?)\s*(.+)$/.exec(text || '');
+    if (!m) return null;
+    const v = time.parseDuration(m[2]);
+    return v == null ? null : (m[1] === '-' ? -v : v);
+  }
+
+  // Sección «Tiempo» del detalle: estimado (editable), dedicado (pomodoros + a mano) y restante (lo que usa el planificador)
   function detailSection(task) {
-    const pct = task.estimateMin ? Math.min(100, Math.round(100 * task.spentMin / task.estimateMin)) : 0;
-    const over = task.estimateMin != null && task.spentMin > task.estimateMin;
+    const def = settings().planner.defaultEstimateMin;
+    const est = task.estimateMin, spent = task.spentMin || 0;
+    const rest = T.model.remainingMin(task, def);
+    const over = est != null && spent > est;
+    const pct = est ? Math.min(100, Math.round(100 * spent / est)) : 0;
     const running = state && state.taskId === task.id;
+    const logs = task.timeLog || [];
+    const manual = logs.filter((e) => e.source === 'manual').reduce((s, e) => s + e.minutes, 0);
+    const sessions = logs.filter((e) => e.source !== 'manual').length;
+    const f = time.formatDuration;
+
+    const estInput = h('input', { id: 'td-estimate', class: 'input', value: compact(est), placeholder: 'p. ej. 45, 1h30m', 'aria-label': 'Tiempo estimado',
+      onchange: (e) => {
+        const v = e.target.value.trim();
+        if (!v) return T.store.updateTask(task.id, { estimateMin: null });
+        const m = time.parseDuration(v);
+        if (m == null) { T.toast.error('Formato de tiempo no válido: usa 45, 45m, 1h o 1h30m'); e.target.value = compact(est); return; }
+        T.store.updateTask(task.id, { estimateMin: m });
+      } });
+    const addInput = h('input', { id: 'td-add-time', class: 'input', placeholder: 'p. ej. 20, 1h, -10', style: { width: '130px' }, 'aria-label': 'Añadir tiempo dedicado (minutos; negativo para corregir)' });
+    const submit = () => {
+      const m = parseSigned(addInput.value);
+      if (m == null) { T.toast.error('Indica un tiempo: 20, 1h, 1h30m o -10 para restar'); return; }
+      addTime(task, m);
+    };
+    addInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+
     return T.views.taskDetail.section('Tiempo',
-      h('div', { class: 'row' }, h('span', null, time.formatDuration(task.spentMin) + ' registrados' + (task.estimateMin != null ? ' de ' + time.formatDuration(task.estimateMin) : '')),
-        over ? h('span', { class: 'chip chip-warn' }, 'supera la estimación') : null),
-      task.estimateMin ? h('div', { class: 'bar', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100, style: { margin: '.4rem 0' } },
+      h('div', { class: 'time-stats' },
+        h('div', { class: 'time-stat' }, h('span', null, 'Estimado'), estInput),
+        h('div', { class: 'time-stat' }, h('span', null, 'Dedicado'), h('strong', { id: 'td-spent' }, f(spent))),
+        h('div', { class: 'time-stat' + (over ? ' over' : '') }, h('span', null, 'Restante'),
+          h('strong', { id: 'td-remaining' }, est == null ? '≈ ' + f(rest) : f(rest)))),
+      h('p', { class: 'muted small', style: { margin: '.35rem 0' } },
+        est == null ? 'Sin estimación: el planificador la trata como ' + f(def) + ' restantes. '
+          : over ? 'Excedida en ' + f(spent - est) + ': el planificador ya no la programa hasta que reestimes. '
+          : 'El planificador y la urgencia usan el tiempo restante. ',
+        spent ? '(' + sessions + (sessions === 1 ? ' sesión' : ' sesiones') + ' de temporizador' + (manual ? ' · ' + f(manual) + ' añadidos a mano' : '') + ')' : ''),
+      est ? h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Progreso respecto a la estimación', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100, style: { margin: '.4rem 0' } },
         h('span', { style: { width: pct + '%', background: over ? 'var(--warn)' : 'var(--ok)' } })) : null,
-      h('div', { class: 'row' }, running ? h('span', { class: 'chip chip-ok' }, '⏱ en curso ' + display())
-        : h('button', { class: 'btn btn-sm btn-primary', disabled: T.model.isFinished(task), onclick: () => startTask(task.id) }, '▶ Empezar foco')));
+      h('div', { class: 'row', style: { marginTop: '.4rem' } },
+        h('span', { class: 'small' }, 'Añadir tiempo:'), addInput, h('button', { class: 'btn btn-sm', onclick: submit }, 'Añadir'),
+        [5, 15, 25].map((m) => h('button', { class: 'btn btn-sm', 'aria-label': 'Añadir ' + m + ' minutos', onclick: () => addTime(task, m) }, '+' + m))),
+      h('div', { class: 'row', style: { marginTop: '.4rem' } }, running ? h('span', { class: 'chip chip-ok' }, '⏱ en curso ' + display() + ' (se suma al cerrar el bloque)')
+        : h('button', { class: 'btn btn-sm btn-primary', disabled: T.model.isFinished(task), onclick: () => startTask(task.id) }, '▶ Empezar pomodoro')));
   }
 
   function init() {
@@ -214,6 +267,6 @@
     schedule(); tick();
   }
 
-  T.views.taskDetail.sections.push(detailSection);
+  T.views.taskDetail.topSections.push(detailSection);
   T.timer = { init, startTask, startBlock, startBreak, pause, resume, discard, stopEarly, renderCard, titlePrefix, state: () => state, _finish: () => finish() };
 })();

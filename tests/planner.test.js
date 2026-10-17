@@ -22,6 +22,14 @@ test('pomodoro: 25/5 con descanso largo cada 4', () => {
   assert.equal(plan.unscheduled[0].reason, 'nofit');
 });
 
+test('planifica solo el tiempo restante (estimado − dedicado)', () => {
+  const tasks = [mk('a', { estimateMin: 60, spentMin: 45 }), mk('over', { estimateMin: 30, spentMin: 40 })];
+  const plan = P.generatePlan({ slots: [slot(19, 18, 21)], tasks, lists: lists(), scores: scoresFrom({ a: 1, over: 2 }), settings: {} });
+  assert.equal(mins(focus(plan, 'a')), 15);
+  assert.equal(mins(focus(plan, 'over')), 0);
+  assert.equal(plan.unscheduled.find((u) => u.taskId === 'over').reason, 'estimate');
+});
+
 test('respeta dependencias aunque la dependiente puntúe más', () => {
   const tasks = [mk('pre', { estimateMin: 25 }), mk('top', { estimateMin: 25, dependsOn: ['pre'] }), mk('blk', { blockers: [{ id: 'b', text: 'x', resolved: false }] })];
   const plan = P.generatePlan({ slots: [slot(19, 18, 21)], tasks, lists: lists(), scores: scoresFrom({ pre: 0.1, top: 1, blk: 5 }), settings: {} });

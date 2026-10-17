@@ -16,6 +16,12 @@ test('fábricas con valores por defecto e IDs con prefijo', () => {
   assert.match(model.timestamp(), /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}$/);
 });
 
+test('tiempo restante = estimado − dedicado, nunca negativo', () => {
+  assert.equal(model.remainingMin({ estimateMin: 60, spentMin: 45 }), 15);
+  assert.equal(model.remainingMin({ estimateMin: 60, spentMin: 80 }), 0);
+  assert.equal(model.remainingMin({ estimateMin: null, spentMin: 10 }, 25), 15, 'sin estimación usa el valor por defecto');
+});
+
 test('validateData detecta errores', () => {
   const l = model.createList({ name: 'A' });
   const ok = { lists: [l], tasks: [model.createTask({ listId: l.id, title: 'x' })], availability: model.defaultAvailability() };
