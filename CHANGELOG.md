@@ -9,3 +9,13 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - **Decisión:** `tools/smoke.js` abre la app en Chrome headless (DevTools Protocol, perfil temporal) para detectar errores de consola sin servidor.
 - **Decisión:** la carpeta raíz del proyecto es la carpeta actual (no se crea una subcarpeta `taskmap/`).
 
+## Fase 1 — Datos
+- `model.js` (fábricas, validación, IDs `prefijo_uuid`), `migrations.js` (esquema 1, paso 0→1 para volcados sin versión), `db.js` (IndexedDB `taskmap_db`), `store.js` (pub/sub + persistencia por registro), `backup.js`.
+- Archivo de datos vinculado: asistente de primer arranque (crear / elegir existente para restaurar / vincular carpeta / ahora no), handle guardado en IndexedDB, botón «Reconectar archivo de datos», escritura con debounce 3 s y al ocultar la pestaña, indicador ✔/⚠/⏳, oferta de carga si el archivo es más reciente o IndexedDB está vacía.
+- Exportar/importar JSON con validación y vista previa. Ajustes → General y Copias de seguridad.
+- **Decisión:** almacén extra `meta` en IndexedDB (handle del archivo, `updatedAt`, aviso descartado).
+- **Decisión:** las copias rotativas por carpeta (`taskmap-AAAA-MM-DD.json`, últimas 14) se implementan ya aquí porque comparten el código de escritura.
+- **Decisión:** campos añadidos al modelo de tarea: `pinned` (4.4), `myDay` (fecha en la que se añadió a «Mi día») y `reviewDate` en bloqueos (decisión 9).
+- **Decisión:** disponibilidad por defecto: L–V 18–21, sáb 10–13 y 17–20, dom 10–13 (editable).
+- Autoprueba de integración `?selftest` (`src/dev/selftest.js`) con base de datos aparte `taskmap_selftest_db`.
+

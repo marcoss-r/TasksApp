@@ -1,0 +1,134 @@
+// Fábricas y validación de entidades (lógica pura).
+(function (root) {
+  'use strict';
+  const isNode = typeof module !== 'undefined' && module.exports;
+  const dep = (name) => (isNode ? require('./' + name + '.js') : root.TaskMap[name]);
+  const time = dep('time');
+
+  const SCHEMA_VERSION = 1;
+  const STATUSES = ['todo', 'doing', 'done', 'cancelled'];
+  const STATUS_LABELS = { todo: 'Pendiente', doing: 'En curso', done: 'Hecha', cancelled: 'Cancelada' };
+  const ENERGIES = ['low', 'medium', 'high'];
+  const ENERGY_LABELS = { low: 'Baja', medium: 'Media', high: 'Alta' };
+  const LIST_COLORS = ['#4F7BF7', '#E8590C', '#2F9E44', '#AE3EC9', '#F59F00', '#1098AD', '#E64980', '#5C7CFA', '#74B816', '#868E96'];
+
+  function newId(prefix) {
+    const c = root.crypto;
+    const uuid = c && c.randomUUID ? c.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+    return prefix + '_' + uuid;
+  }
+  // Marca de tiempo ISO 8601 con desfase local, p. ej. 2026-10-17T11:30:00.000+02:00
+  function timestamp(ms) {
+    const d = new Date(ms == null ? Date.now() : ms);
+    const off = -d.getTimezoneOffset(), sign = off >= 0 ? '+' : '-', a = Math.abs(off);
+    return time.toISODate(d) + 'T' + time.pad2(d.getHours()) + ':' + time.pad2(d.getMinutes()) + ':' + time.pad2(d.getSeconds()) +
+      '.' + String(d.getMilliseconds()).padStart(3, '0') + sign + time.pad2(Math.floor(a / 60)) + ':' + time.pad2(a % 60);
+  }
+  const clampPriority = (p, def) => { const n = Math.round(Number(p)); return n >= 1 && n <= 10 ? n : def == null ? 5 : def; };
+  const isFinished = (t) => t.status === 'done' || t.status === 'cancelled';
+  const isActive = (t) => !isFinished(t);
+
+  function emptyQuota() { return { minMinutesPerWeek: null, minPercentOfFree: null, maxMinutesPerDay: null, maxPercentOfFree: null }; }
+
+  function createList(f) {
+    f = f || {};
+    const now = timestamp();
+    return {
+      id: f.id || newId('lst'), name: (f.name || 'Nueva lista').trim(), color: f.color || LIST_COLORS[0], icon: f.icon || '',
+      priority: clampPriority(f.priority), order: f.order || 0, quota: Object.assign(emptyQuota(), f.quota || {}),
+      timeWindows: f.timeWindows || null, archived: !!f.archived, createdAt: f.createdAt || now, updatedAt: f.updatedAt || now
+    };
+  }
+
+  function createTask(f) {
+    f = f || {};
+    const now = timestamp();
+    return {
+      id: f.id || newId('tsk'), listId: f.listId, title: (f.title || '').trim() || 'Sin título', description: f.description || '',
+      priority: clampPriority(f.priority), status: STATUSES.includes(f.status) ? f.status : 'todo', deadline: f.deadline || null,
+      estimateMin: f.estimateMin == null || f.estimateMin === '' ? null : Math.max(0, Math.round(+f.estimateMin)),
+      spentMin: f.spentMin || 0, splittable: f.splittable !== false, energy: ENERGIES.includes(f.energy) ? f.energy : 'medium',
+      dependsOn: (f.dependsOn || []).slice(), blockers: (f.blockers || []).map((b) => Object.assign({}, b)),
+      checklist: (f.checklist || []).map((c) => Object.assign({}, c)), tags: (f.tags || []).slice(), recurrence: f.recurrence || null,
+      pinned: !!f.pinned, myDay: f.myDay || null,
+      createdAt: f.createdAt || now, updatedAt: f.updatedAt || now, completedAt: f.completedAt || null, lastTouchedAt: f.lastTouchedAt || now
+    };
+  }
+
+  function createBlocker(text, since, reviewDate) {
+    return { id: newId('blk'), text: (text || '').trim(), since: since || time.todayISO(), reviewDate: reviewDate || null, resolved: false, resolvedAt: null };
+  }
+  function createChecklistItem(text) { return { id: newId('chk'), text: (text || '').trim(), done: false }; }
+
+  function defaultSettings() {
+    return {
+      priority: { mode: 'multiplicative', alpha: 1, beta: 0.7, additiveTaskWeight: 0.6, k: 1.5, horizonDays: 7, lambda: 0.9, agingRate: 0.02, agingCap: 0.5 },
+      planner: { method: 'pomodoro', focusMin: 25, shortBreakMin: 5, longBreakMin: 15, longBreakEvery: 4, blockMaxMin: 90, breakRatio: 0.2, minBlockMin: 10, defaultEstimateMin: 25, horizon: 'week' },
+      theme: 'system', nextCount: 10, notifications: true, sound: true, schemaVersion: SCHEMA_VERSION
+    };
+  }
+
+  function defaultAvailability() {
+    const evening = () => [{ start: '18:00', end: '21:00' }];
+    return {
+      weekly: { mon: evening(), tue: evening(), wed: evening(), thu: evening(), fri: evening(),
+        sat: [{ start: '10:00', end: '13:00' }, { start: '17:00', end: '20:00' }], sun: [{ start: '10:00', end: '13:00' }] },
+      overrides: {}
+    };
+  }
+
+  const HM = /^\d{2}:\d{2}$/;
+  function validateSlots(slots, where, errors) {
+    if (!Array.isArray(slots)) { errors.push(where + ': debe ser una lista de franjas'); return; }
+    slots.forEach((s, i) => {
+      if (!s || !HM.test(s.start) || !HM.test(s.end)) errors.push(where + '[' + i + ']: formato HH:MM');
+      else if (s.end <= s.start) errors.push(where + '[' + i + ']: el fin debe ser posterior al inicio');
+    });
+  }
+  function validateList(l) {
+    const e = [];
+    if (!l || typeof l.id !== 'string') e.push('lista sin id');
+    else {
+      if (!l.name) e.push(l.id + ': sin nombre');
+      if (!(l.priority >= 1 && l.priority <= 10)) e.push(l.id + ': prioridad fuera de 1–10');
+    }
+    return e;
+  }
+  function validateTask(t, listIds) {
+    const e = [];
+    if (!t || typeof t.id !== 'string') return ['tarea sin id'];
+    if (!t.title) e.push(t.id + ': sin título');
+    if (!(t.priority >= 1 && t.priority <= 10)) e.push(t.id + ': prioridad fuera de 1–10');
+    if (!STATUSES.includes(t.status)) e.push(t.id + ': estado no válido');
+    if (listIds && !listIds.has(t.listId)) e.push(t.id + ': lista inexistente');
+    if (t.deadline && time.parseDeadline(t.deadline) == null) e.push(t.id + ': deadline no válido');
+    if (!Array.isArray(t.dependsOn) || !Array.isArray(t.blockers)) e.push(t.id + ': dependsOn/blockers deben ser listas');
+    return e;
+  }
+  function validateAvailability(a) {
+    const e = [];
+    if (!a || typeof a.weekly !== 'object') return ['disponibilidad sin plantilla semanal'];
+    for (const d of time.WEEKDAYS) if (a.weekly[d]) validateSlots(a.weekly[d], 'weekly.' + d, e);
+    for (const k in a.overrides || {}) validateSlots(a.overrides[k], 'overrides.' + k, e);
+    return e;
+  }
+  // Valida un volcado completo (export / archivo vinculado)
+  function validateData(d) {
+    if (!d || typeof d !== 'object') return ['no es un objeto JSON'];
+    if (!Array.isArray(d.lists) || !Array.isArray(d.tasks)) return ['faltan "lists" o "tasks"'];
+    const e = [];
+    const listIds = new Set(d.lists.map((l) => l.id));
+    d.lists.forEach((l) => e.push(...validateList(l)));
+    d.tasks.forEach((t) => e.push(...validateTask(t, listIds)));
+    if (d.availability) e.push(...validateAvailability(d.availability));
+    return e;
+  }
+
+  const api = {
+    SCHEMA_VERSION, STATUSES, STATUS_LABELS, ENERGIES, ENERGY_LABELS, LIST_COLORS, newId, timestamp, clampPriority, isFinished, isActive,
+    emptyQuota, createList, createTask, createBlocker, createChecklistItem, defaultSettings, defaultAvailability,
+    validateList, validateTask, validateAvailability, validateData
+  };
+  if (isNode) module.exports = api;
+  else { root.TaskMap = root.TaskMap || {}; root.TaskMap.model = api; }
+})(typeof globalThis !== 'undefined' ? globalThis : this);

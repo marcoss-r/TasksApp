@@ -384,7 +384,7 @@ Cada fase termina con: tests en verde, comprobación manual en el navegador, ent
 
 - [x] **Fase 0 — Esqueleto y diagnóstico**: estructura de carpetas, `index.html` con scripts clásicos, patrón de módulo de la sección 2.1, router por hash, tema claro/oscuro, `CLAUDE.md`, `package.json` para tests, `diagnostico.html`.
   *Aceptación*: con doble clic sobre `index.html` la app abre en Chrome sin errores en consola y navega entre vistas vacías; `diagnostico.html` confirma IndexedDB, File System Access, Notification y Web Audio; `npm test` ejecuta un test de ejemplo que carga un módulo de `core/`.
-- [ ] **Fase 1 — Datos**: `model.js`, `db.js`, `store.js`, migraciones, export/import JSON, archivo de datos vinculado con asistente de primer arranque e indicador de estado.
+- [x] **Fase 1 — Datos**: `model.js`, `db.js`, `store.js`, migraciones, export/import JSON, archivo de datos vinculado con asistente de primer arranque e indicador de estado.
   *Aceptación*: crear/editar/borrar entidades persiste tras cerrar y reabrir Chrome; tras borrar los datos de navegación, la app ofrece restaurar desde el archivo vinculado y lo recupera todo; export→import reproduce el estado.
 - [ ] **Fase 2 — Listas y tareas (CRUD)**: barra lateral, vista de lista, alta rápida, panel de detalle, completar/deshacer, checklist.
   *Aceptación*: flujo completo tipo To Do sin prioridades compuestas.
