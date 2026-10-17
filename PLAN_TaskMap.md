@@ -397,7 +397,7 @@ Cada fase termina con: tests en verde, comprobación manual en el navegador, ent
 - [x] **Fase 7 — Disponibilidad y planificador**: editor de franjas, `planner.js`, vista de plan editable, cuotas, avisos de deadline.
   *Aceptación*: con disponibilidad y tareas de ejemplo, el plan respeta dependencias, cuotas y deadlines.
 - [x] **Fase 8 — Temporizador**: métodos, notificaciones, registro de tiempo.
-- [ ] **Fase 9 — Laboratorio de prioridades**: UI con deslizadores y vista previa.
+- [x] **Fase 9 — Laboratorio de prioridades**: UI con deslizadores y vista previa.
 - [ ] **Fase 10 — Pulido**: atajos, búsqueda, copias rotativas diarias, accesibilidad, datos de demostración, estadísticas simples (tiempo por lista/semana, estimado vs. real).
 - [ ] **Opcional**: tareas recurrentes, subtareas como tareas reales, vista calendario, importación desde Microsoft To Do (export CSV/JSON).
 

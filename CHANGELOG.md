@@ -66,3 +66,7 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - Inicio desde el detalle de tarea (sección Tiempo con barra estimado/real), desde un bloque del plan (▶) o desde «Siguiente tarea ahora». Mini temporizador en la barra superior.
 - **Esquema 2**: `task.timeLog` (`{date, minutes, at}`) para estadísticas por semana; migración 1 → 2.
 
+## Fase 9 — Laboratorio de prioridades
+- Ajustes → Laboratorio: selector de modelo, deslizadores (α, β, peso aditivo, k, H, λ, antigüedad por día y tope), tabla A–D con el orden resultante, ranking real (top 25) con cambio de puesto respecto a la fórmula guardada y desglose por fila. Guardar / descartar / valores por defecto.
+- **Decisión:** el borrador del laboratorio no se aplica hasta pulsar «Guardar».
+

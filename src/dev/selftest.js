@@ -184,6 +184,21 @@
     assert(!T.timer.state() && !document.title.startsWith('⏰'), 'descartado');
   });
 
+  add('laboratorio: vista previa en vivo de A–D y guardar', async () => {
+    location.hash = '#/settings/lab'; await frame();
+    const order = () => [...document.querySelectorAll('#view strong')].map((e) => e.textContent).find((t) => /^[ABCD] > /.test(t));
+    assert(order() === 'D > A > B > C', 'por defecto: ' + order());
+    const sel = $('#lab-mode'); sel.value = 'lexicographic'; sel.dispatchEvent(new Event('change')); await frame();
+    assert(order() === 'B > C > D > A', 'lexicográfico: ' + order());
+    sel.value = 'multiplicative'; sel.dispatchEvent(new Event('change')); await frame();
+    const beta = $('#lab-beta'); beta.value = '0'; beta.dispatchEvent(new Event('input')); await frame();
+    assert(order().startsWith('A'), 'β = 0 ignora la lista: ' + order());
+    assert(T.store.getState().settings.priority.beta === 0.7, 'sin guardar no cambia');
+    $('#lab-save').click(); await frame();
+    assert(T.store.getState().settings.priority.beta === 0, 'guardado');
+    T.store.updateSettings({ priority: T.priority.DEFAULTS });
+  });
+
   async function run() {
     const out = [];
     let fails = 0;
