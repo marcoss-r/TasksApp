@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diagnóstico · TaskMap</title>
+  <link rel="stylesheet" href="styles/themes.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <style>
+    body { padding: 2rem; max-width: 760px; margin: auto; }
+    td:first-child { width: 220px; }
+    .ok { color: var(--ok); font-weight: 600; } .fail { color: var(--danger); font-weight: 600; } .warn { color: var(--warn); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>Diagnóstico de TaskMap</h1>
+  <p class="muted">Comprueba qué APIs funcionan al abrir la app desde <code>file://</code> en este navegador.</p>
+  <p>Protocolo actual: <code id="proto"></code></p>
+  <table class="table" aria-label="Resultados">
+    <tbody id="results"></tbody>
+  </table>
+  <h2 style="margin-top:1.5rem">Pruebas que requieren un clic</h2>
+  <p class="row">
+    <button class="btn" id="btn-fs">Probar File System Access (guardar archivo)</button>
+    <button class="btn" id="btn-notif">Probar notificación</button>
+    <button class="btn" id="btn-audio">Probar sonido</button>
+  </p>
+  <p><a href="index.html">← Volver a TaskMap</a></p>
+  <pre id="selftest-result" class="hidden"></pre>
+
+  <script>
+    (function () {
+      'use strict';
+      const rows = document.getElementById('results');
+      const summary = [];
+      function report(name, status, detail) {
+        const tr = document.createElement('tr');
+        tr.id = 'diag-' + name.replace(/\W+/g, '-');
+        const label = { ok: '✔ Funciona', fail: '✖ No disponible', warn: '⚠ Parcial' }[status];
+        tr.innerHTML = '<td></td><td><span class="' + status + '">' + label + '</span> <span class="muted small"></span></td>';
+        tr.children[0].textContent = name;
+        tr.querySelector('.muted').textContent = detail || '';
+        const old = document.getElementById(tr.id);
+        if (old) old.replaceWith(tr); else rows.appendChild(tr);
+        summary.push(name + ': ' + status + (detail ? ' (' + detail + ')' : ''));
+        document.getElementById('selftest-result').textContent = summary.join('\n');
+      }
+      document.getElementById('proto').textContent = location.protocol + (window.isSecureContext ? ' (contexto seguro)' : ' (contexto NO seguro)');
+
+      // IndexedDB: abrir, escribir, leer y borrar una base temporal.
+      try {
+        const name = 'taskmap_diag_db';
+        const req = indexedDB.open(name, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore('t', { keyPath: 'id' });
+        req.onerror = () => report('IndexedDB', 'fail', String(req.error));
+        req.onblocked = () => report('IndexedDB', 'fail', 'bloqueada por otra pestaña');
+        setTimeout(() => { if (!document.getElementById('diag-IndexedDB')) report('IndexedDB', 'fail', 'no responde'); }, 3000);
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction('t', 'readwrite');
+          tx.objectStore('t').put({ id: 1, v: 'ok' });
+          tx.oncomplete = () => {
+            const r = db.transaction('t').objectStore('t').get(1);
+            r.onsuccess = () => {
+              db.close(); indexedDB.deleteDatabase(name);
+              report('IndexedDB', r.result && r.result.v === 'ok' ? 'ok' : 'fail', 'lectura/escritura');
+            };
+          };
+          tx.onerror = () => report('IndexedDB', 'fail', String(tx.error));
+        };
+      } catch (e) { report('IndexedDB', 'fail', e.message); }
+
+      // File System Access API
+      const fsa = typeof window.showSaveFilePicker === 'function' && typeof window.showOpenFilePicker === 'function';
+      report('File System Access', fsa ? 'ok' : 'fail', fsa ? 'showSaveFilePicker disponible' + (typeof window.showDirectoryPicker === 'function' ? ', carpetas también' : '') : 'solo exportar/importar manual');
+
+      // Notification API
+      if (!('Notification' in window)) report('Notification', 'fail', 'se usará aviso dentro de la app');
+      else report('Notification', Notification.permission === 'denied' ? 'warn' : 'ok', 'permiso: ' + Notification.permission);
+
+      // Web Audio API
+      const AC = window.AudioContext || window.webkitAudioContext;
+      report('Web Audio', AC ? 'ok' : 'fail', AC ? 'oscilador disponible' : '');
+
+      // localStorage y persistencia
+      try { localStorage.setItem('taskmap_diag', '1'); localStorage.removeItem('taskmap_diag'); report('localStorage', 'ok'); }
+      catch (e) { report('localStorage', 'fail', e.message); }
+      if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then((p) => report('Almacenamiento persistente', p ? 'ok' : 'warn', p ? 'concedido' : 'no concedido (normal en file://; usa el archivo vinculado)'));
+
+      document.getElementById('btn-fs').onclick = async () => {
+        try {
+          const handle = await window.showSaveFilePicker({ suggestedName: 'taskmap-diagnostico.json', types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }] });
+          const w = await handle.createWritable(); await w.write('{"diagnostico":true}'); await w.close();
+          report('File System Access (escritura)', 'ok', 'archivo escrito: ' + handle.name);
+        } catch (e) { report('File System Access (escritura)', e.name === 'AbortError' ? 'warn' : 'fail', e.message); }
+      };
+      document.getElementById('btn-notif').onclick = async () => {
+        if (!('Notification' in window)) return report('Notification (prueba)', 'fail', 'no soportada');
+        const p = await Notification.requestPermission();
+        if (p === 'granted') { new Notification('TaskMap', { body: 'Las notificaciones funcionan.' }); report('Notification (prueba)', 'ok', 'mostrada'); }
+        else report('Notification (prueba)', 'warn', 'permiso: ' + p);
+      };
+      document.getElementById('btn-audio').onclick = () => {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.frequency.value = 880; g.gain.setValueAtTime(0.2, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+          o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.6);
+          report('Web Audio (prueba)', 'ok', 'pitido reproducido');
+        } catch (e) { report('Web Audio (prueba)', 'fail', e.message); }
+      };
+    })();
+  </script>
+</body>
+</html>

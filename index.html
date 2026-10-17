@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TaskMap</title>
+  <link rel="stylesheet" href="styles/themes.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/graph.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <aside class="sidebar" id="sidebar" aria-label="Navegación"></aside>
+    <main class="main">
+      <div id="banners"></div>
+      <header class="topbar" id="topbar"></header>
+      <section class="view" id="view" tabindex="-1" aria-live="polite"></section>
+    </main>
+    <aside class="detail hidden" id="detail" aria-label="Detalle de la tarea"></aside>
+  </div>
+  <div class="toasts" id="toasts" aria-live="assertive"></div>
+  <div id="modal-root"></div>
+  <noscript>TaskMap necesita JavaScript activado.</noscript>
+
+  <!-- Orden de carga = orden de dependencias. Scripts clásicos (sin módulos ES). -->
+  <script src="src/core/time.js"></script>
+  <script src="src/utils/dom.js"></script>
+  <script src="src/ui/sidebar.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

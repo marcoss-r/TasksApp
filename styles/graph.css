@@ -1,0 +1,5 @@
+.graph-toolbar { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-bottom: .6rem; }
+.graph-wrap { position: relative; height: calc(100vh - 220px); min-height: 360px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.graph-canvas { position: absolute; inset: 0; }
+.legend { position: absolute; right: .6rem; top: .6rem; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: .5rem .7rem; font-size: .8rem; max-height: 70%; overflow: auto; z-index: 2; }
+.legend div { display: flex; align-items: center; gap: .4rem; }
