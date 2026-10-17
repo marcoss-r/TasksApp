@@ -50,3 +50,12 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - Con más de 500 tareas, el filtro por defecto pasa a «Pendientes» (rendimiento, §8).
 - **Decisión:** filtros del mapa guardados como preferencias de interfaz (`taskmap_ui`).
 
+## Fase 7 — Disponibilidad y planificador
+- `core/planner.js`: greedy cronológico. Pomodoro, Pomodoro largo 52/17, Time-blocking, Eat the frog y Flowtime; dependencias resueltas dentro del plan (orden topológico implícito), bloqueadas excluidas, `splittable` (una no divisible solo entra en un hueco donde cabe entera), cuotas mínimas (máx. de minutos y %) repartidas a lo largo del horizonte y dentro de sus `timeWindows`, topes diarios (mín. de minutos y %), reparto proporcional con aviso si no caben, cesión de cuota sin tareas ejecutables, comprobación EDF de deadlines con propuesta de qué desplazar, «no ha cabido» con motivo, «Siguiente tarea ahora».
+- Vista Planificador: editor de disponibilidad (plantilla semanal + excepciones), método y parámetros, horizonte hoy/7 días, línea temporal editable (cambiar tarea, fijar, quitar, arrastrar un bloque sobre otro para intercambiar), «Replanificar el resto», «Aplicar propuesta (priorizar deadlines)». «Mi día» muestra el plan de hoy.
+- Formulario de lista: cuotas con equivalencia en vivo («20 % ≈ 3 h 12 min esta semana»), aviso si los mínimos superan el 100 % o el tiempo libre, franjas preferidas.
+- **Decisión:** se guarda un único plan vigente (`pln_current`) que cubre todo el horizonte, en lugar de una `PlanSession` por día; cada bloque lleva su `date`.
+- **Decisión:** `maxPercentOfFree` se interpreta sobre el tiempo libre de cada día; el mínimo por % sobre los próximos 7 días; para horizonte «hoy» la cuota semanal se prorratea por tiempo libre.
+- **Decisión:** una lista va «en déficit» si se retrasa medio bloque respecto a un reparto uniforme o si ya no le queda ventana; así el ocio no ocupa siempre el primer bloque. Fuera de sus franjas preferidas, la puntuación de la lista se multiplica por 0,5.
+- **Decisión:** arrastrar bloques = intercambiar tareas entre bloques de foco (los horarios los fija el método); los bloques editados quedan fijados.
+

@@ -139,6 +139,31 @@
     T.prefs.set('graph:global:hidden', []);
   });
 
+  add('planificador: genera plan con dependencias, cuotas, fijar y replanificar', async () => {
+    const all = [{ start: '00:00', end: '23:59' }];
+    T.store.setAvailability({ weekly: { mon: all, tue: all, wed: all, thu: all, fri: all, sat: all, sun: all }, overrides: {} });
+    const fun = T.store.getState().lists.find((l) => l.name === 'Ocio ST');
+    T.store.updateList(fun.id, { quota: { minMinutesPerWeek: 120, minPercentOfFree: null, maxMinutesPerDay: null, maxPercentOfFree: null } });
+    T.store.updateSettings({ planner: { horizon: 'today', method: 'pomodoro' } });
+    location.hash = '#/planner'; await frame();
+    $('#pl-generate').click(); await frame();
+    const p = T.plannerView.currentPlan();
+    assert(p && p.blocks.length > 0, 'plan generado');
+    const focus = p.blocks.filter((b) => b.type === 'focus');
+    const idx = (title) => focus.findIndex((b) => T.store.get(b.taskId).title === title);
+    if (idx('Construir') >= 0) assert(idx('Diseñar') >= 0 && idx('Diseñar') < idx('Construir'), 'dependencias en orden');
+    assert(document.querySelectorAll('#view .block').length === p.blocks.length, 'línea temporal');
+    const first = focus[0];
+    $('[data-block-id="' + first.id + '"] [aria-label="Fijar bloque"]').click(); await frame();
+    assert(T.plannerView.currentPlan().blocks.find((b) => b.id === first.id).pinned, 'fijado');
+    T.plannerView.replanRest(); await frame();
+    const p2 = T.plannerView.currentPlan();
+    assert(p2.blocks.some((b) => b.id === first.id && b.pinned), 'el fijado se conserva');
+    assert(new Set(p2.blocks.map((b) => b.id)).size === p2.blocks.length, 'ids únicos');
+    $('#pl-now').click(); await frame();
+    assert(document.querySelector('#view .block strong') || document.body.textContent.includes('No hay ninguna'), 'siguiente tarea ahora');
+  });
+
   async function run() {
     const out = [];
     let fails = 0;

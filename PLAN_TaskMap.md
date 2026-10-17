@@ -394,7 +394,7 @@ Cada fase termina con: tests en verde, comprobación manual en el navegador, ent
   *Aceptación*: un ciclo se rechaza con mensaje; completar un prerequisito desbloquea la dependiente.
 - [x] **Fase 5 — Mapa por lista**: Cytoscape + dagre, estilos, interacción, filtros, ruta crítica.
 - [x] **Fase 6 — Mapa global**: colores por lista, agrupación, leyenda, filtros, dependencias entre listas.
-- [ ] **Fase 7 — Disponibilidad y planificador**: editor de franjas, `planner.js`, vista de plan editable, cuotas, avisos de deadline.
+- [x] **Fase 7 — Disponibilidad y planificador**: editor de franjas, `planner.js`, vista de plan editable, cuotas, avisos de deadline.
   *Aceptación*: con disponibilidad y tareas de ejemplo, el plan respeta dependencias, cuotas y deadlines.
 - [ ] **Fase 8 — Temporizador**: métodos, notificaciones, registro de tiempo.
 - [ ] **Fase 9 — Laboratorio de prioridades**: UI con deslizadores y vista previa.
