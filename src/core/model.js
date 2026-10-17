@@ -5,7 +5,7 @@
   const dep = (name) => (isNode ? require('./' + name + '.js') : root.TaskMap[name]);
   const time = dep('time');
 
-  const SCHEMA_VERSION = 3;
+  const SCHEMA_VERSION = 4;
   const STATUSES = ['todo', 'doing', 'done', 'cancelled'];
   const STATUS_LABELS = { todo: 'Pendiente', doing: 'En curso', done: 'Hecha', cancelled: 'Cancelada' };
   const ENERGIES = ['low', 'medium', 'high'];
@@ -43,6 +43,14 @@
     return false;
   }
   const isActive = (t, now) => !isFinished(t, now);
+  // Eventos (no cancelados ni hechos) que se solapan con el rango de `candidate` (que puede no estar aún en tasks).
+  // Tocarse (fin = inicio) no es solaparse.
+  function eventConflicts(tasks, candidate) {
+    const r = eventRange(candidate);
+    if (!r) return [];
+    return tasks.filter((t) => isEvent(t) && t.id !== candidate.id && t.status !== 'cancelled' && t.status !== 'done')
+      .filter((t) => { const o = eventRange(t); return o && o.start < r.end && r.start < o.end; });
+  }
   // Fecha límite efectiva (ms): la propia o el inicio del evento más próximo que dependa (directa o indirectamente) de la tarea.
   // Devuelve Map id → { ms, eventId } para las tareas activas que tengan alguna.
   function effectiveDeadlines(tasks, now) {
@@ -90,7 +98,8 @@
     const now = timestamp();
     return {
       id: f.id || newId('tsk'), listId: f.listId, title: (f.title || '').trim() || 'Sin título', description: f.description || '',
-      priority: clampPriority(f.priority), status: STATUSES.includes(f.status) ? f.status : 'todo', deadline: f.deadline || null,
+      priority: f.kind === 'event' ? null : clampPriority(f.priority), // un evento es fijo: sin prioridad
+      status: STATUSES.includes(f.status) ? f.status : 'todo', deadline: f.deadline || null,
       estimateMin: f.estimateMin == null || f.estimateMin === '' ? null : Math.max(0, Math.round(+f.estimateMin)),
       spentMin: f.spentMin || 0, splittable: f.splittable !== false, energy: ENERGIES.includes(f.energy) ? f.energy : 'medium',
       dependsOn: (f.dependsOn || []).slice(), blockers: (f.blockers || []).map((b) => Object.assign({}, b)),
@@ -144,7 +153,7 @@
     const e = [];
     if (!t || typeof t.id !== 'string') return ['tarea sin id'];
     if (!t.title) e.push(t.id + ': sin título');
-    if (!(t.priority >= 1 && t.priority <= 10)) e.push(t.id + ': prioridad fuera de 1–10');
+    if (t.kind === 'event' ? t.priority != null : !(t.priority >= 1 && t.priority <= 10)) e.push(t.id + (t.kind === 'event' ? ': un evento no tiene prioridad' : ': prioridad fuera de 1–10'));
     if (!STATUSES.includes(t.status)) e.push(t.id + ': estado no válido');
     if (listIds && !listIds.has(t.listId)) e.push(t.id + ': lista inexistente');
     if (t.deadline && time.parseDeadline(t.deadline) == null) e.push(t.id + ': deadline no válido');
@@ -172,7 +181,7 @@
   }
 
   const api = {
-    SCHEMA_VERSION, STATUSES, STATUS_LABELS, ENERGIES, ENERGY_LABELS, LIST_COLORS, newId, timestamp, clampPriority, isFinished, isActive, isEvent, eventRange, effectiveDeadlines, remainingMin,
+    SCHEMA_VERSION, STATUSES, STATUS_LABELS, ENERGIES, ENERGY_LABELS, LIST_COLORS, newId, timestamp, clampPriority, isFinished, isActive, isEvent, eventRange, eventConflicts, effectiveDeadlines, remainingMin,
     emptyQuota, createList, createTask, createBlocker, createChecklistItem, defaultSettings, defaultAvailability,
     validateList, validateTask, validateAvailability, validateData
   };

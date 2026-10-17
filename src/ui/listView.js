@@ -19,7 +19,8 @@
       if (prep.length) chips.push(h('span', { class: 'chip chip-warn', title: prep.map((p) => 'Preparar: ' + p.title).join('\n') }, '⚠ preparación pendiente (' + prep.length + ')'));
       if (done && task.status !== 'done' && task.status !== 'cancelled') chips.push(h('span', { class: 'chip' }, 'pasado'));
     }
-    chips.push(h('span', { class: 'chip', title: 'Prioridad de la tarea' }, 'P' + task.priority));
+    chips.push(isEv ? h('span', { class: 'chip', title: 'Los eventos no tienen prioridad: son fijos' }, 'P –')
+      : h('span', { class: 'chip', title: 'Prioridad de la tarea' }, 'P' + task.priority));
     if (task.pinned) chips.push(h('span', { class: 'chip chip-ok', title: 'Fijada arriba' }, '📌 fijada'));
     if (opts.showList && list) chips.push(h('span', { class: 'chip', style: { color: list.color }, title: 'Lista' }, '■ ' + list.name));
     if (task.deadline && !isEv) chips.push(h('span', { class: 'chip ' + T.selectors.deadlineClass(task), title: 'Fecha límite' }, '📅 ' + time.relativeDayLabel(task.deadline)));

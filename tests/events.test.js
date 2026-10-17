@@ -9,7 +9,7 @@ const MIN = 60000;
 const d = (day, h, m) => new Date(2026, 9, day, h, m || 0).getTime(); // octubre 2026; 19 = lunes
 const NOW = d(19, 9);
 const mk = (id, f) => Object.assign(model.createTask({ listId: 'work', title: id, estimateMin: 25 }), { id }, f);
-const ev = (id, start, end, f) => mk(id, Object.assign({ kind: 'event', eventStart: start, eventEnd: end, estimateMin: null }, f));
+const ev = (id, start, end, f) => mk(id, Object.assign({ kind: 'event', eventStart: start, eventEnd: end, estimateMin: null, priority: null }, f));
 const lists = [{ id: 'work', name: 'Trabajo', priority: 2, quota: {} }];
 const slot = (day, h1, h2) => ({ start: d(day, h1), end: d(day, h2), date: '2026-10-' + day });
 const focus = (plan, id) => plan.blocks.filter((b) => b.type === 'focus' && (!id || b.taskId === id));
@@ -21,6 +21,23 @@ test('rango y estado de un evento: termina a su hora de fin', () => {
   assert.equal(model.isFinished(e, d(19, 11)), false);
   assert.equal(model.isFinished(e, d(19, 12)), true, 'pasado = terminado');
   assert.deepEqual(model.validateTask(ev('bad', 'mañana', null)).length, 1);
+});
+
+test('los eventos no tienen prioridad, no puntúan y no pueden solaparse', () => {
+  assert.equal(model.createTask({ listId: 'w', kind: 'event', eventStart: '2026-10-19T10:00', priority: 2 }).priority, null);
+  assert.deepEqual(model.validateTask(ev('ok', '2026-10-19T10:00', null)), []);
+  assert.equal(model.validateTask(Object.assign(ev('p', '2026-10-19T10:00', null), { priority: 3 })).length, 1);
+  const tasks = [ev('meet', '2026-10-19T10:00', '2026-10-19T11:00', { dependsOn: ['prep'] }), mk('prep', {})];
+  const s = P.computeScores(tasks, lists, {}, { now: NOW });
+  assert.equal(s.has('meet'), false, 'un evento no tiene puntuación');
+  assert.equal(s.get('prep').inheritedFrom, null, 'la preparación no hereda prioridad del evento…');
+  assert.ok(s.get('prep').urgency > 1, '…sube por urgencia: debe estar lista antes del inicio');
+  const all = tasks.concat([ev('done', '2026-10-19T10:15', '2026-10-19T10:30', { status: 'done' })]);
+  assert.deepEqual(model.eventConflicts(all, { id: null, kind: 'event', eventStart: '2026-10-19T10:30', eventEnd: '2026-10-19T12:00' }).map((t) => t.id), ['meet']);
+  assert.deepEqual(model.eventConflicts(all, { id: null, kind: 'event', eventStart: '2026-10-19T11:00', eventEnd: '2026-10-19T12:00' }), [], 'tocarse no es solaparse');
+  assert.deepEqual(model.eventConflicts(all, tasks[0]), [], 'no choca consigo mismo');
+  const m = require('../src/data/migrations.js').migrate({ schemaVersion: 3, lists: [], tasks: [Object.assign(ev('old', '2026-10-19T10:00', null), { priority: 4 })] });
+  assert.equal(m.tasks[0].priority, null, 'migración 3 → 4');
 });
 
 test('fecha límite efectiva: las tareas de preparación heredan el inicio del evento (también indirectas)', () => {

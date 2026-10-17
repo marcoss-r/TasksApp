@@ -62,6 +62,9 @@
         if (!title.value.trim()) { title.focus(); return false; }
         if (!date.value || !start.value) { T.toast.error('Indica fecha y hora de inicio'); return false; }
         if (end.value && end.value <= start.value) { T.toast.error('La hora de fin debe ser posterior al inicio'); return false; }
+        const candidate = { id: null, kind: 'event', title: title.value.trim(), eventStart: date.value + 'T' + start.value, eventEnd: end.value ? date.value + 'T' + end.value : null };
+        const clash = T.model.eventConflicts(T.store.getState().tasks, candidate);
+        if (clash.length) { T.toast.error('Los eventos no pueden coincidir: se solapa con ' + clash.map((c) => '«' + c.title + '» (' + T.selectors.eventWhen(c) + ')').join(', ')); return false; }
         const t = T.store.addTask({ kind: 'event', listId: list.value, title: title.value, description: notes.value,
           eventStart: date.value + 'T' + start.value, eventEnd: end.value ? date.value + 'T' + end.value : null, estimateMin: null });
         T.app.selectTask(t.id);

@@ -59,7 +59,7 @@
     ctx = Object.assign({ now: Date.now() }, ctx);
     if (!ctx.deadlines) ctx.deadlines = model.effectiveDeadlines(tasks, ctx.now);
     const listById = new Map(lists.map((l) => [l.id, l]));
-    const active = tasks.filter((t) => model.isActive(t, ctx.now));
+    const active = tasks.filter((t) => model.isActive(t, ctx.now) && !model.isEvent(t)); // los eventos no tienen prioridad
     const activeIds = new Set(active.map((t) => t.id));
     const out = new Map();
     const dependents = new Map();

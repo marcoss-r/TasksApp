@@ -28,7 +28,7 @@
 
   function ranking(cfg) {
     const s = T.store.getState();
-    const tasks = s.tasks.filter(T.model.isActive);
+    const tasks = s.tasks.filter((t) => T.model.isActive(t) && !T.model.isEvent(t));
     if (!tasks.length) return h('p', { class: 'muted' }, 'Sin tareas pendientes para previsualizar.');
     const now = T.selectors.scores();
     const next = T.selectors.computeWith(cfg);

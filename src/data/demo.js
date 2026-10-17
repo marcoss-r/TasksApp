@@ -23,7 +23,7 @@
     const budget = add('work', { title: 'Preparar presupuesto', priority: 3, estimateMin: 50, deadline: d(3), dependsOn: [req.id], description: 'Incluir **horas** y *materiales*.\n- Revisar tarifas\n- Margen del 15 %' });
     const chapter = add('study', { title: 'Capítulo 3 de estadística', priority: 3, estimateMin: 120, spentMin: 30, timeLog: [log(30, 1)] });
     const pres = add('work', { title: 'Preparar la presentación', priority: 1, estimateMin: 90, splittable: false, dependsOn: [budget.id, chapter.id] });
-    add('work', { title: 'Reunión con el cliente', kind: 'event', eventStart: d(6) + 'T10:00', eventEnd: d(6) + 'T11:30', priority: 1, estimateMin: null, dependsOn: [pres.id], description: 'Oficina central, sala 2.' });
+    add('work', { title: 'Reunión con el cliente', kind: 'event', eventStart: d(6) + 'T10:00', eventEnd: d(6) + 'T11:30', estimateMin: null, dependsOn: [pres.id], description: 'Oficina central, sala 2.' });
     add('work', { title: 'Revisar contrato con Ana', priority: 2, estimateMin: 30, blockers: [model.createBlocker('Esperando respuesta de Ana', d(-4), today)] });
     add('work', { title: 'Responder correos atrasados', priority: 7, estimateMin: 25, tags: ['rutina'] });
     add('study', { title: 'Ejercicios del capítulo 3', priority: 4, estimateMin: 60, dependsOn: [chapter.id], checklist: [model.createChecklistItem('Ejercicios 1–5'), model.createChecklistItem('Ejercicios 6–10')] });
@@ -35,7 +35,7 @@
     add('home', { title: 'Arreglar el grifo', priority: 3, estimateMin: 30, blockers: [model.createBlocker('Llamar al fontanero', d(-1), d(2))] });
     add('fun', { title: 'Terminar la novela', priority: 4, estimateMin: 120, spentMin: 40, timeLog: [log(40, 0)] });
     add('fun', { title: 'Partida con amigos', priority: 6, estimateMin: 90, deadline: d(5) });
-    add('fun', { title: 'Cena de cumpleaños de Laura', kind: 'event', eventStart: d(2) + 'T21:00', eventEnd: d(2) + 'T23:30', priority: 4, estimateMin: null });
+    add('fun', { title: 'Cena de cumpleaños de Laura', kind: 'event', eventStart: d(2) + 'T21:00', eventEnd: d(2) + 'T23:30', estimateMin: null });
     add('fun', { title: 'Ruta en bici', priority: 5, estimateMin: 150, splittable: false, energy: 'high' });
 
     return { app: 'TaskMap', schemaVersion: model.SCHEMA_VERSION, updatedAt: model.timestamp(), lists: Object.values(L), tasks,

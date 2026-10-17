@@ -22,6 +22,11 @@
     2: (d) => {
       d.tasks = (d.tasks || []).map((t) => Object.assign({ kind: 'task', eventStart: null, eventEnd: null }, t));
       return d;
+    },
+    // 3 → 4: los eventos no tienen prioridad
+    3: (d) => {
+      d.tasks = (d.tasks || []).map((t) => (t.kind === 'event' ? Object.assign({}, t, { priority: null }) : t));
+      return d;
     }
   };
 

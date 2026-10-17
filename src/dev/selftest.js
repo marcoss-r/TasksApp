@@ -230,6 +230,15 @@
     const ev = T.store.getState().tasks.find((t) => t.title === 'Dentista');
     assert(ev && ev.kind === 'event' && ev.eventStart === iso + 'T' + hm, 'evento creado: ' + JSON.stringify(ev && [ev.kind, ev.eventStart]));
     assert($('#td-ev-start') && !$('#td-estimate'), 'detalle de evento sin sección de tiempo');
+    assert($('#td-priority').disabled && $('#td-priority').value === '–' && ev.priority === null, 'evento sin prioridad');
+    assert($('[data-task-id="' + ev.id + '"]').textContent.includes('P –'), 'fila con «P –»');
+    T.taskForm.newEvent(l.id); await frame();
+    const again = document.querySelectorAll('.modal input');
+    type(again[0], 'Choca'); type(again[1], iso); type(again[2], hm); type(again[3], hmEnd < hm ? '23:59' : hmEnd);
+    [...document.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Crear evento').click(); await frame();
+    assert(!T.store.getState().tasks.some((t) => t.title === 'Choca'), 'no se crea un evento que se solapa');
+    assert([...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('no pueden coincidir')), 'mensaje de solape');
+    [...document.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Cancelar').click(); await frame();
     assert([...document.querySelectorAll('#view .group-title')].some((g) => g.textContent.includes('Próximos eventos')), 'sección de eventos en la lista');
     const prep = T.store.addTask({ listId: l.id, title: 'Buscar informe dental', estimateMin: 25 });
     assert(T.store.addDependency(ev.id, prep.id).ok, 'preparación');

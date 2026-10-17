@@ -61,7 +61,9 @@
     const apply = () => {
       if (!date.value || !start.value) return T.toast.error('El evento necesita fecha y hora de inicio');
       if (end.value && end.value <= start.value) return T.toast.error('La hora de fin debe ser posterior al inicio');
-      upd(task, { eventStart: date.value + 'T' + start.value, eventEnd: end.value ? date.value + 'T' + end.value : null });
+      const patch = { eventStart: date.value + 'T' + start.value, eventEnd: end.value ? date.value + 'T' + end.value : null };
+      if (!checkConflicts(Object.assign({}, task, patch))) { T.app.refresh(); return; }
+      upd(task, patch);
     };
     [date, start, end].forEach((x) => x.addEventListener('change', apply));
     return h('div', null,
@@ -70,14 +72,27 @@
       h('p', { class: 'muted small' }, 'Evento con hora fija: el planificador deja libre este hueco. Sus dependencias son la preparación y heredan como fecha límite el inicio del evento.'));
   }
 
+  // Los eventos no pueden coincidir: avisa y devuelve false si el rango choca con otro evento
+  function checkConflicts(candidate) {
+    const clash = model.eventConflicts(T.store.getState().tasks, candidate);
+    if (!clash.length) return true;
+    T.modal.open({ title: 'Los eventos no pueden coincidir', body: h('div', null,
+      h('p', null, '«' + candidate.title + '» se solaparía con:'),
+      h('ul', null, clash.map((c) => h('li', null, '📅 ' + c.title + ' · ' + T.selectors.eventWhen(c)))),
+      h('p', { class: 'muted small' }, 'Elige otra hora o mueve primero el otro evento.')) });
+    return false;
+  }
+
   function convert(task) {
     if (model.isEvent(task)) {
-      upd(task, { kind: 'task', deadline: task.eventStart || null });
+      upd(task, { kind: 'task', deadline: task.eventStart || null, priority: 5 });
       return;
     }
     const base = task.deadline && time.hasTime(task.deadline) ? task.deadline : (task.deadline || time.todayISO()) + 'T' + time.msToHm(Math.ceil(Date.now() / 3600000) * 3600000);
     const startMs = time.parseISODate(base).getTime();
-    upd(task, { kind: 'event', eventStart: base, eventEnd: time.toISODateTime(new Date(startMs + (task.estimateMin || 60) * 60000)), deadline: null, pinned: false });
+    const patch = { kind: 'event', eventStart: base, eventEnd: time.toISODateTime(new Date(startMs + (task.estimateMin || 60) * 60000)), deadline: null, pinned: false, priority: null };
+    if (!checkConflicts(Object.assign({}, task, patch))) return;
+    upd(task, patch);
   }
 
   function render(el, taskId) {
@@ -99,8 +114,10 @@
       h('div', { class: 'detail-section field-grid' },
         h('label', { class: 'field' }, h('span', null, 'Lista'), h('select', { id: 'td-list', class: 'input', onchange: (e) => upd(task, { listId: e.target.value }) },
           options(lists.map((l) => [l.id, (l.icon ? l.icon + ' ' : '') + l.name]), task.listId))),
-        h('label', { class: 'field' }, h('span', null, 'Prioridad'), h('select', { id: 'td-priority', class: 'input', onchange: (e) => upd(task, { priority: +e.target.value }) },
-          options(T.listForm.PRIORITIES, task.priority))),
+        model.isEvent(task)
+          ? h('label', { class: 'field' }, h('span', null, 'Prioridad'), h('input', { id: 'td-priority', class: 'input', value: '–', disabled: true, title: 'Los eventos no tienen prioridad: son fijos e inevitables' }))
+          : h('label', { class: 'field' }, h('span', null, 'Prioridad'), h('select', { id: 'td-priority', class: 'input', onchange: (e) => upd(task, { priority: +e.target.value }) },
+            options(T.listForm.PRIORITIES, task.priority))),
         h('label', { class: 'field' }, h('span', null, 'Estado'), h('select', { id: 'td-status', class: 'input', onchange: (e) => upd(task, { status: e.target.value }) },
           options(model.STATUSES.map((s) => [s, model.STATUS_LABELS[s]]), task.status))),
         h('label', { class: 'field' }, h('span', null, 'Energía'), h('select', { id: 'td-energy', class: 'input', onchange: (e) => upd(task, { energy: e.target.value }) },

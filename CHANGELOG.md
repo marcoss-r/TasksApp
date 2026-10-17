@@ -94,3 +94,8 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - «Siguiente tarea ahora» cuenta el tiempo disponible solo hasta el próximo evento.
 - **Decisión:** los eventos no consumen la cuota de su lista ni cuentan en las estadísticas de tiempo; no hay eventos recurrentes (fase opcional).
 
+## Eventos sin prioridad y sin solapes
+- **Esquema 4**: los eventos tienen `priority: null` (migración 3 → 4). Se muestran como «P –» en las filas y con la prioridad desactivada («–») en el detalle. Al convertir un evento en tarea recupera P5.
+- Los eventos ya no puntúan ni aparecen en el laboratorio. Su preparación no hereda prioridad del evento: sube por urgencia, porque su fecha límite es el inicio del evento.
+- Los eventos no pueden coincidir: crear, mover o convertir en evento algo que se solapa con otro evento pendiente se rechaza indicando con cuál choca (`model.eventConflicts`). Que uno empiece justo cuando acaba otro está permitido.
+
