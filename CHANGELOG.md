@@ -40,3 +40,8 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - Herencia de prioridad λ activa (ya en `priority.js`); las tareas bloqueadas se muestran atenuadas con 🔒 y no aparecen en «Siguiente».
 - **Decisión:** una dependencia cancelada cuenta como resuelta (no bloquea).
 
+## Fase 5 — Mapa por lista
+- `ui/graphView.js`: Cytoscape + dagre (izquierda→derecha). Nodos = tareas (tamaño ∝ puntuación, borde según estado: continuo/doble/discontinuo/punteado, atenuado si bloqueada, título tachado con U+0336 si hecha), aristas prerequisito → dependiente, rombos rojos = bloqueos, nodos fantasma discontinuos con el color de la otra lista.
+- Zoom, pan, clic abre el detalle, filtro por estado, resaltar ruta crítica (con duración), ajustar y reordenar. Se conserva el zoom/pan entre re-renderizados.
+- **Decisión:** crear dependencias arrastrando entre nodos (opcional) no se implementa; se hace desde el panel de detalle.
+

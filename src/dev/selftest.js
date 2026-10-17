@@ -101,6 +101,27 @@
     T.app.selectTask(null); await frame();
   });
 
+  add('mapa por lista: nodos, fantasma de otra lista, bloqueo y ruta crítica', async () => {
+    const l = T.store.addList({ name: 'Mapa ST', priority: 2 });
+    const other = T.store.getState().lists[0];
+    const x = T.store.addTask({ listId: other.id, title: 'Externa', estimateMin: 30 });
+    const a = T.store.addTask({ listId: l.id, title: 'Diseñar', estimateMin: 60 });
+    const b = T.store.addTask({ listId: l.id, title: 'Construir', estimateMin: 120 });
+    const c = T.store.addTask({ listId: l.id, title: 'Probar', estimateMin: 30 });
+    T.store.addDependency(b.id, a.id); T.store.addDependency(c.id, b.id); T.store.addDependency(a.id, x.id);
+    T.store.updateTask(c.id, { blockers: [T.model.createBlocker('Esperar hardware')] });
+    T.prefs.set('graph:list:critical', true);
+    location.hash = '#/list/' + l.id + '/map'; await frame(); await wait(300);
+    const cy = T.graphView.cy;
+    assert(cy, 'cytoscape iniciado');
+    assert(cy.nodes('[kind="task"]').length === 3 && cy.nodes('.ghost').length === 1 && cy.nodes('.blocker').length === 1, 'nodos: ' + cy.nodes().length);
+    assert(cy.edges().length === 4, 'aristas: ' + cy.edges().length);
+    assert(cy.nodes('.critical').length === 3, 'ruta crítica');
+    cy.getElementById(b.id).emit('tap'); await frame();
+    assert(T.ui.selectedTaskId === b.id, 'clic abre detalle');
+    T.app.selectTask(null); await frame();
+  });
+
   async function run() {
     const out = [];
     let fails = 0;
