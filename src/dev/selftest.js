@@ -81,6 +81,26 @@
     assert(document.querySelector('#view .score').title.includes('¿Por qué'), 'desglose');
   });
 
+  add('dependencias: ciclo rechazado con mensaje; completar prerequisito desbloquea', async () => {
+    const l = T.store.getState().lists[0];
+    const a = T.store.addTask({ listId: l.id, title: 'DEP A', priority: 1 });
+    const b = T.store.addTask({ listId: l.id, title: 'DEP B', priority: 9 });
+    assert(T.store.addDependency(a.id, b.id).ok, 'A depende de B');
+    const r = T.store.addDependency(b.id, a.id);
+    assert(!r.ok && /ciclo/.test(r.message) && r.message.includes('DEP A'), 'ciclo: ' + r.message);
+    assert(T.selectors.isBlocked(T.store.get(a.id)), 'A bloqueada');
+    const s = T.selectors.scores();
+    assert(Math.abs(s.get(b.id).effective - 0.9 * s.get(a.id).effective) < 1e-9, 'B hereda de A');
+    T.app.selectTask(a.id); await frame();
+    type($('#td-dep-search'), 'DEP B'); await frame();
+    assert(!$('.dropdown').classList.contains('hidden') && !$('.dropdown').textContent.includes('DEP B'), 'buscador sin dependencias ya añadidas');
+    T.store.toggleDone(b.id); await frame();
+    assert(!T.selectors.isBlocked(T.store.get(a.id)), 'A desbloqueada');
+    type($('#td-blk-text'), 'Esperando a Ana', 'Enter'); await frame();
+    assert(T.selectors.isBlocked(T.store.get(a.id)) && T.store.get(a.id).blockers.length === 1, 'bloqueo externo');
+    T.app.selectTask(null); await frame();
+  });
+
   async function run() {
     const out = [];
     let fails = 0;

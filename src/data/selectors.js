@@ -79,5 +79,21 @@
     }));
   }
 
-  T.selectors = { memo, priorityContext, computeWith, scores, sortTasks, compareBasic, nextTasks, scoreBadge, titleOf, deadlineClass, activeCount, myDayTasks, search };
+  const taskIndex = () => memo('index', () => new Map(T.store.getState().tasks.map((t) => [t.id, t])));
+  const isBlocked = (task) => T.graph.isBlocked(task, taskIndex());
+  const blockReasons = (task) => T.graph.blockReasons(task, taskIndex());
+  const dependentsOf = (id) => memo('dependents', () => T.graph.dependentsMap(T.store.getState().tasks)).get(id) || [];
+  // Bloqueos sin resolver cuya fecha de revisión ha llegado
+  function blockersToReview() {
+    const today = time.todayISO();
+    return memo('review', () => {
+      const out = [];
+      T.store.getState().tasks.forEach((t) => {
+        if (model.isActive(t)) t.blockers.forEach((b) => { if (!b.resolved && b.reviewDate && b.reviewDate <= today) out.push({ task: t, blocker: b }); });
+      });
+      return out;
+    });
+  }
+
+  T.selectors = { taskIndex, isBlocked, blockReasons, dependentsOf, blockersToReview, memo, priorityContext, computeWith, scores, sortTasks, compareBasic, nextTasks, scoreBadge, titleOf, deadlineClass, activeCount, myDayTasks, search };
 })();

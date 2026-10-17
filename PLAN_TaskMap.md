@@ -390,7 +390,7 @@ Cada fase termina con: tests en verde, comprobación manual en el navegador, ent
   *Aceptación*: flujo completo tipo To Do sin prioridades compuestas.
 - [x] **Fase 3 — Motor de prioridades**: `priority.js` con los tres modelos, modificadores y desglose; orden de las vistas por puntuación; vista “Siguiente”.
   *Aceptación*: tests de los casos A–D; cambiar prioridad de una lista reordena en vivo.
-- [ ] **Fase 4 — Dependencias y bloqueos**: `graph.js` (DAG, ciclos, topológico, estado bloqueado, ruta crítica), UI de selección, herencia de prioridad.
+- [x] **Fase 4 — Dependencias y bloqueos**: `graph.js` (DAG, ciclos, topológico, estado bloqueado, ruta crítica), UI de selección, herencia de prioridad.
   *Aceptación*: un ciclo se rechaza con mensaje; completar un prerequisito desbloquea la dependiente.
 - [ ] **Fase 5 — Mapa por lista**: Cytoscape + dagre, estilos, interacción, filtros, ruta crítica.
 - [ ] **Fase 6 — Mapa global**: colores por lista, agrupación, leyenda, filtros, dependencias entre listas.

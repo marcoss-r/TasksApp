@@ -34,3 +34,9 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - **Decisión:** la estimación usada en la urgencia es lo que queda (`estimateMin − spentMin`); sin estimación se toman 25 min (ajustable `planner.defaultEstimateMin`).
 - **Decisión:** la caché de puntuaciones se invalida con cada cambio y cada 5 min.
 
+## Fase 4 — Dependencias y bloqueos
+- `core/graph.js`: ciclo al crear dependencia (con la ruta del ciclo), orden topológico (Kahn), ciclos existentes, estado bloqueado y motivos, ruta crítica.
+- Panel de detalle: dependencias con buscador entre listas (las que crearían ciclo aparecen desactivadas), «Bloquea a», bloqueos externos con fecha de inicio y de revisión. «Mi día» muestra «Revisar bloqueo» cuando llega la fecha.
+- Herencia de prioridad λ activa (ya en `priority.js`); las tareas bloqueadas se muestran atenuadas con 🔒 y no aparecen en «Siguiente».
+- **Decisión:** una dependencia cancelada cuenta como resuelta (no bloquea).
+

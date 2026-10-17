@@ -118,6 +118,25 @@
     return { tasks: [task], touched: touched.map((x) => ({ id: x.task.id, before: x.before })) };
   }
 
+  // ---------- Dependencias ----------
+  // Devuelve { ok: true } o { ok: false, cycle: [ids], message }
+  function addDependency(taskId, depId) {
+    const t = byId.get(taskId), d = byId.get(depId);
+    if (!t || !d) return { ok: false, message: 'Tarea inexistente' };
+    if (t.dependsOn.includes(depId)) return { ok: true };
+    const cycle = T.graph.wouldCreateCycle(state.tasks, taskId, depId);
+    if (cycle) {
+      const names = cycle.map((id) => '«' + (byId.get(id) || { title: id }).title + '»');
+      return { ok: false, cycle, message: 'No se puede crear la dependencia: formaría un ciclo. ' + names.join(' depende de ') + '.' };
+    }
+    updateTask(taskId, { dependsOn: t.dependsOn.concat([depId]) });
+    return { ok: true };
+  }
+  function removeDependency(taskId, depId) {
+    const t = byId.get(taskId); if (!t) return;
+    updateTask(taskId, { dependsOn: t.dependsOn.filter((x) => x !== depId) });
+  }
+
   // ---------- Ajustes, disponibilidad, planes ----------
   function updateSettings(patch) {
     const s = state.settings;
@@ -159,7 +178,7 @@
     init, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); }, getState: () => state,
     get: (id) => byId.get(id), isEmpty: () => !state.lists.length && !state.tasks.length,
     tasksOf: (listId) => state.tasks.filter((t) => t.listId === listId),
-    addList, updateList, reorderLists, deleteList, restore, addTask, updateTask, toggleDone, deleteTask,
+    addList, updateList, reorderLists, deleteList, restore, addTask, updateTask, toggleDone, deleteTask, addDependency, removeDependency,
     updateSettings, setAvailability, savePlan, deletePlan, snapshot, replaceAll
   };
 })();
