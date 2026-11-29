@@ -48,13 +48,13 @@
         const d = byId.get(id);
         if (!d) return null;
         return h('div', { class: 'item-row' },
-          h('span', { 'aria-hidden': 'true' }, model.isFinished(d) ? '✅' : '⏳'),
+          model.isFinished(d) ? T.icon('check', 'ico-gray') : T.icon('clock', 'ico-gray'),
           h('a', { href: 'javascript:void 0', class: 'grow', onclick: () => T.app.selectTask(d.id) }, taskLabel(d)),
-          h('button', { class: 'icon-btn', 'aria-label': 'Quitar dependencia ' + d.title, onclick: () => T.store.removeDependency(task.id, d.id) }, '✕'));
+          h('button', { class: 'icon-btn', 'aria-label': 'Quitar dependencia ' + d.title, onclick: () => T.store.removeDependency(task.id, d.id) }, T.icon('close')));
       }),
       depSearch(task),
       dependents.length ? h('div', { style: { marginTop: '.5rem' } }, h('div', { class: 'muted small' }, 'Bloquea a:'),
-        dependents.map((t) => h('div', { class: 'item-row' }, h('span', { 'aria-hidden': 'true' }, '→'), h('a', { href: 'javascript:void 0', onclick: () => T.app.selectTask(t.id) }, taskLabel(t))))) : null);
+        dependents.map((t) => h('div', { class: 'item-row' }, T.icon('arrowRight', 'ico-gray'), h('a', { href: 'javascript:void 0', onclick: () => T.app.selectTask(t.id) }, taskLabel(t))))) : null);
   }
 
   function setBlocker(task, id, patch) {
@@ -74,11 +74,11 @@
       task.blockers.map((b) => h('div', { class: 'item-row' },
         h('input', { type: 'checkbox', checked: b.resolved, 'aria-label': 'Resuelto: ' + b.text, title: 'Resuelto',
           onchange: (e) => setBlocker(task, b.id, { resolved: e.target.checked, resolvedAt: e.target.checked ? model.timestamp() : null }) }),
-        h('div', { class: 'grow' }, h('div', { class: b.resolved ? 'resolved' : '' }, '⛔ ' + b.text),
+        h('div', { class: 'grow' }, h('div', { class: b.resolved ? 'resolved' : '' }, T.icon('blocked'), b.text),
           h('div', { class: 'muted small' }, 'desde ' + time.formatDateEs(b.since), ' · revisar: ',
             h('input', { type: 'date', class: 'input', value: b.reviewDate || '', style: { width: '140px', padding: '0 .3rem' }, 'aria-label': 'Fecha de revisión',
               onchange: (e) => setBlocker(task, b.id, { reviewDate: e.target.value || null }) }))),
-        h('button', { class: 'icon-btn', 'aria-label': 'Borrar bloqueo', onclick: () => T.store.updateTask(task.id, { blockers: task.blockers.filter((x) => x.id !== b.id) }) }, '✕'))),
+        h('button', { class: 'icon-btn', 'aria-label': 'Borrar bloqueo', onclick: () => T.store.updateTask(task.id, { blockers: task.blockers.filter((x) => x.id !== b.id) }) }, T.icon('close')))),
       h('div', { class: 'row' }, h('div', { class: 'grow' }, text), review, h('button', { class: 'btn', onclick: addBlocker }, 'Añadir')));
   }
 
@@ -87,7 +87,7 @@
     const items = T.selectors.blockersToReview();
     if (!items.length) return null;
     return h('div', { class: 'card', style: { marginBottom: '1rem' } },
-      h('h3', null, '⛔ Revisar bloqueo (' + items.length + ')'),
+      h('h3', null, T.icon('blocked'), ' Revisar bloqueo (' + items.length + ')'),
       items.map(({ task, blocker }) => h('div', { class: 'item-row' },
         h('div', { class: 'grow' }, h('strong', null, blocker.text), h('span', { class: 'muted small' }, ' · ', task.title)),
         h('button', { class: 'btn btn-sm', onclick: () => setBlocker(task, blocker.id, { resolved: true, resolvedAt: model.timestamp() }) }, 'Resuelto'),

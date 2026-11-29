@@ -13,3 +13,10 @@
 .detail { width: 400px; background: var(--surface); border-left: 1px solid var(--border); overflow: auto; padding: 1rem; }
 @media (max-width: 1100px) { .detail { position: fixed; right: 0; top: 0; bottom: 0; z-index: 20; box-shadow: var(--shadow); } }
 @media (max-width: 760px) { .app { grid-template-columns: 1fr; } .sidebar { display: none; } .sidebar.open { display: flex; position: fixed; inset: 0 30% 0 0; z-index: 30; } .detail { width: 100%; } }
+/* Listas de la barra lateral: nombre flexible, prioridad a la derecha y columna fija para el nº de tareas.
+   El «+» de la cabecera ocupa una caja del mismo ancho (1.6rem) a la misma distancia del borde (1.1rem),
+   así su centro coincide con el del número de tareas. */
+#sidebar-lists .nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sidebar-lists .nav-item .count { margin-left: 0; width: 1.6rem; flex: none; text-align: center; }
+.sidebar-section { padding-right: 1.1rem; }
+.sidebar-section .section-add { width: 1.6rem; height: 1.6rem; padding: 0; display: grid; place-items: center; }

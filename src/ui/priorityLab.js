@@ -28,7 +28,7 @@
 
   function ranking(cfg) {
     const s = T.store.getState();
-    const tasks = s.tasks.filter((t) => T.model.isActive(t) && !T.model.isEvent(t));
+    const tasks = s.tasks.filter(T.model.isActive);
     if (!tasks.length) return h('p', { class: 'muted' }, 'Sin tareas pendientes para previsualizar.');
     const now = T.selectors.scores();
     const next = T.selectors.computeWith(cfg);
@@ -41,7 +41,7 @@
         const delta = before.indexOf(t.id) - i;
         const sc = next.get(t.id);
         return h('tr', { title: '¿Por qué está aquí?\n' + P.explain(sc, T.selectors.titleOf).join('\n') },
-          h('td', null, i + 1), h('td', null, t.title + (T.selectors.isBlocked(t) ? ' 🔒' : '')),
+          h('td', null, i + 1), h('td', null, t.title, T.selectors.isBlocked(t) ? [' ', T.icon('blocked')] : null),
           h('td', null, h('span', { class: 'swatch', style: { background: l.color, display: 'inline-block', marginRight: '.3rem' } }), l.name + ' (P' + l.priority + ')'),
           h('td', { class: 'num' }, sc.effective.toFixed(3)),
           h('td', { class: 'num ' + (delta > 0 ? 'chip-ok' : delta < 0 ? 'chip-warn' : '') }, delta > 0 ? '↑' + delta : delta < 0 ? '↓' + -delta : '='));

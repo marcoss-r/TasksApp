@@ -4,7 +4,7 @@
   const T = window.TaskMap;
   const { model, migrations, db } = T;
 
-  let state = { lists: [], tasks: [], settings: model.defaultSettings(), availability: model.defaultAvailability(), plans: [], updatedAt: null, revision: 0 };
+  let state = { lists: [], tasks: [], settings: model.defaultSettings(), updatedAt: null, revision: 0 };
   const subs = new Set();
   let byId = new Map();
 
@@ -13,13 +13,13 @@
   const strip = (o) => { const c = Object.assign({}, o); delete c.id; return c; };
 
   async function init() {
-    const [lists, tasks, settingsRows, availRows, plans, updatedAt] = await Promise.all([
-      db.getAll('lists'), db.getAll('tasks'), db.getAll('settings'), db.getAll('availability'), db.getAll('plans'), db.getMeta('updatedAt')]);
-    const raw = { lists, tasks, plans, settings: settingsRows[0] ? strip(settingsRows[0]) : undefined, availability: availRows[0] ? strip(availRows[0]) : undefined };
+    const [lists, tasks, settingsRows, updatedAt] = await Promise.all([
+      db.getAll('lists'), db.getAll('tasks'), db.getAll('settings'), db.getMeta('updatedAt')]);
+    const raw = { lists, tasks, settings: settingsRows[0] ? strip(settingsRows[0]) : undefined };
     raw.schemaVersion = raw.settings ? migrations.versionOf(raw) : migrations.CURRENT;
     const migrated = migrations.migrate(raw);
     const needsSave = raw.settings && raw.schemaVersion < migrations.CURRENT;
-    state = Object.assign(state, { lists: migrated.lists, tasks: migrated.tasks, plans: migrated.plans, settings: migrated.settings, availability: migrated.availability, updatedAt: updatedAt || null });
+    state = Object.assign(state, { lists: migrated.lists, tasks: migrated.tasks, settings: migrated.settings, updatedAt: updatedAt || null });
     if (needsSave) await db.replaceAll(snapshot(), { updatedAt: state.updatedAt });
     state.lists.sort((a, b) => a.order - b.order);
     emit('init');
@@ -147,7 +147,7 @@
     updateTask(taskId, { dependsOn: t.dependsOn.filter((x) => x !== depId) });
   }
 
-  // ---------- Ajustes, disponibilidad, planes ----------
+  // ---------- Ajustes ----------
   function updateSettings(patch) {
     const s = state.settings;
     for (const k in patch) {
@@ -156,31 +156,18 @@
     }
     commit({ put: { settings: [Object.assign({ id: 'settings' }, s)] } }, 'settings');
   }
-  function setAvailability(av) {
-    state.availability = av;
-    commit({ put: { availability: [Object.assign({ id: 'availability' }, av)] } }, 'availability');
-  }
-  function savePlan(plan) {
-    state.plans = state.plans.filter((p) => p.id !== plan.id).concat([plan]);
-    commit({ put: { plans: [plan] } }, 'plan');
-  }
-  function deletePlan(id) {
-    state.plans = state.plans.filter((p) => p.id !== id);
-    commit({ del: { plans: [id] } }, 'plan');
-  }
-
   // ---------- Volcado completo ----------
   function snapshot() {
     return {
       app: 'TaskMap', schemaVersion: migrations.CURRENT, updatedAt: state.updatedAt, exportedAt: model.timestamp(),
-      lists: state.lists, tasks: state.tasks, settings: state.settings, availability: state.availability, plans: state.plans
+      lists: state.lists, tasks: state.tasks, settings: state.settings
     };
   }
   async function replaceAll(data) {
     const d = migrations.migrate(data);
     const updatedAt = d.updatedAt || model.timestamp();
     await db.replaceAll(d, { updatedAt });
-    state = Object.assign(state, { lists: d.lists.sort((a, b) => a.order - b.order), tasks: d.tasks, plans: d.plans, settings: d.settings, availability: d.availability, updatedAt });
+    state = Object.assign(state, { lists: d.lists.sort((a, b) => a.order - b.order), tasks: d.tasks, settings: d.settings, updatedAt });
     emit('replace');
   }
 
@@ -189,6 +176,6 @@
     get: (id) => byId.get(id), isEmpty: () => !state.lists.length && !state.tasks.length,
     tasksOf: (listId) => state.tasks.filter((t) => t.listId === listId),
     addList, updateList, reorderLists, deleteList, restore, addTask, updateTask, logTime, toggleDone, deleteTask, addDependency, removeDependency,
-    updateSettings, setAvailability, savePlan, deletePlan, snapshot, replaceAll
+    updateSettings, snapshot, replaceAll
   };
 })();

@@ -12,12 +12,11 @@
     [/^#\/next$/, 'next', []],
     [/^#\/list\/([^/]+)(?:\/(tasks|map))?$/, 'list', ['id', 'tab']],
     [/^#\/map$/, 'globalMap', []],
-    [/^#\/planner$/, 'planner', []],
     [/^#\/stats$/, 'stats', []],
     [/^#\/search(?:\/(.*))?$/, 'search', ['q']],
     [/^#\/settings(?:\/(\w+))?$/, 'settings', ['section']]
   ];
-  const TITLES = { myDay: 'Mi día', next: 'Siguiente', list: 'Lista', globalMap: 'Mapa global', planner: 'Planificador', stats: 'Estadísticas', search: 'Buscar', settings: 'Ajustes' };
+  const TITLES = { myDay: 'Mi día', next: 'Siguiente', list: 'Lista', globalMap: 'Mapa global', stats: 'Estadísticas', search: 'Buscar', settings: 'Ajustes' };
 
   function parse(hash) {
     for (const [re, name, keys] of ROUTES) {
@@ -87,7 +86,7 @@
     const dark = t === 'dark' || (t === 'system' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     const b = $('#theme-btn');
-    if (b) b.textContent = t === 'system' ? '🖥️' : t === 'dark' ? '🌙' : '☀️';
+    if (b) mount(b, T.icon(t === 'system' ? 'monitor' : t === 'dark' ? 'moon' : 'sun'));
   }
   function cycleTheme() {
     const next = { system: 'light', light: 'dark', dark: 'system' }[currentTheme()];
@@ -98,13 +97,13 @@
 
   function renderTopbar() {
     mount($('#topbar'),
-      h('button', { class: 'icon-btn', 'aria-label': 'Mostrar menú', onclick: () => $('#sidebar').classList.toggle('open') }, '☰'),
+      h('button', { class: 'icon-btn', 'aria-label': 'Mostrar menú', onclick: () => $('#sidebar').classList.toggle('open') }, T.icon('menu')),
       h('input', { id: 'global-search', class: 'input search', type: 'search', placeholder: 'Buscar tareas… (/)', 'aria-label': 'Buscar tareas',
         oninput: (e) => { const q = e.target.value; location.hash = q ? '#/search/' + encodeURIComponent(q) : '#/my-day'; } }),
       h('span', { class: 'grow' }),
       h('span', { id: 'timer-mini' }),
       h('span', { id: 'file-status', class: 'file-status', 'aria-live': 'polite' }),
-      h('button', { id: 'theme-btn', class: 'icon-btn', 'aria-label': 'Cambiar tema (sistema/claro/oscuro)', title: 'Tema', onclick: cycleTheme }, '🖥️'));
+      h('button', { id: 'theme-btn', class: 'icon-btn', 'aria-label': 'Cambiar tema (sistema/claro/oscuro)', title: 'Tema', onclick: cycleTheme }, T.icon('monitor')));
   }
 
   function selectTask(id) { T.ui.selectedTaskId = id || null; refresh(); }

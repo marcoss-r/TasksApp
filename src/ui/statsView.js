@@ -25,7 +25,7 @@
     const pct = (a, e) => (e ? Math.round(100 * a / e) + ' %' : '—');
     const go = (d) => { T.prefs.set('statsWeek', offset + d); T.app.refresh(); };
     mount(el,
-      h('div', { class: 'view-header' }, h('h1', null, '📊 Estadísticas')),
+      h('div', { class: 'view-header' }, h('h1', null, T.icon('bars'), 'Estadísticas')),
       h('div', { class: 'two-col' },
         h('div', { class: 'card' },
           h('div', { class: 'row' }, h('h2', { style: { margin: 0 } }, 'Tiempo por lista'), h('span', { class: 'grow' }),

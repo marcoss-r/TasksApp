@@ -4,8 +4,9 @@
   const T = window.TaskMap;
   // ?selftest usa una base aparte para no tocar los datos reales.
   const NAME = /[?&]selftest\b/.test(location.search) ? 'taskmap_selftest_db' : 'taskmap_db';
-  const VERSION = 1;
-  const STORES = { lists: 'id', tasks: 'id', settings: 'id', availability: 'id', plans: 'id', meta: 'key' };
+  const VERSION = 2;
+  const STORES = { lists: 'id', tasks: 'id', settings: 'id', meta: 'key' };
+  const OBSOLETE = ['availability', 'plans']; // v2: se eliminan con la simplificación (esquema de datos 5)
   let dbPromise = null;
 
   function open() {
@@ -15,6 +16,7 @@
       req.onupgradeneeded = () => {
         const db = req.result;
         for (const s in STORES) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: STORES[s] });
+        for (const s of OBSOLETE) if (db.objectStoreNames.contains(s)) db.deleteObjectStore(s);
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -41,11 +43,10 @@
 
   async function replaceAll(data, meta) {
     const db = await open();
-    const names = ['lists', 'tasks', 'settings', 'availability', 'plans', 'meta'];
+    const names = ['lists', 'tasks', 'settings', 'meta'];
     const tx = db.transaction(names, 'readwrite');
-    ['lists', 'tasks', 'plans'].forEach((s) => { tx.objectStore(s).clear(); (data[s] || []).forEach((v) => tx.objectStore(s).put(v)); });
+    ['lists', 'tasks'].forEach((s) => { tx.objectStore(s).clear(); (data[s] || []).forEach((v) => tx.objectStore(s).put(v)); });
     tx.objectStore('settings').put(Object.assign({ id: 'settings' }, data.settings));
-    tx.objectStore('availability').put(Object.assign({ id: 'availability' }, data.availability));
     for (const k in meta || {}) tx.objectStore('meta').put({ key: k, value: meta[k] });
     return done(tx);
   }

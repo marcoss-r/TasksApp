@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- TaskMap: cuaderno minimalista con checklist -->
+  <rect x="40" y="18" width="190" height="222" rx="34" fill="#4F7BF7"/>
+  <rect x="68" y="40" width="142" height="178" rx="16" fill="#FFFFFF"/>
+  <g fill="#1E2A4A">
+    <rect x="24" y="58" width="36" height="14" rx="7"/>
+    <rect x="24" y="104" width="36" height="14" rx="7"/>
+    <rect x="24" y="150" width="36" height="14" rx="7"/>
+    <rect x="24" y="196" width="36" height="14" rx="7"/>
+  </g>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <rect x="86" y="62" width="30" height="30" rx="8" fill="#4F7BF7"/>
+    <path d="M93 77 l6 6 l11 -12" fill="none" stroke="#FFFFFF" stroke-width="5.5"/>
+    <rect x="86" y="114" width="30" height="30" rx="8" fill="#4F7BF7"/>
+    <path d="M93 129 l6 6 l11 -12" fill="none" stroke="#FFFFFF" stroke-width="5.5"/>
+    <rect x="88.5" y="168.5" width="25" height="25" rx="6.5" fill="none" stroke="#4F7BF7" stroke-width="5"/>
+    <line x1="132" y1="77" x2="190" y2="77" stroke="#D3DAEB" stroke-width="11"/>
+    <line x1="132" y1="129" x2="178" y2="129" stroke="#D3DAEB" stroke-width="11"/>
+    <line x1="132" y1="181" x2="186" y2="181" stroke="#8D9AB8" stroke-width="11"/>
+  </g>
+</svg>

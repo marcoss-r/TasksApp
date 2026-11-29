@@ -1,7 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('../src/core/priority.js');
-const availability = require('../src/core/availability.js');
 
 const close = (a, b, eps) => assert.ok(Math.abs(a - b) < (eps || 0.006), a + ' ≈ ' + b);
 const score = (mode, c, extra) => P.baseScore(c.task, c.list, Object.assign({ mode }, extra));
@@ -34,15 +33,14 @@ const NOW = new Date(2026, 9, 19, 9, 0).getTime(); // lunes
 const lists = [{ id: 'L1', priority: 1 }, { id: 'L6', priority: 6 }];
 const mk = (id, f) => Object.assign({ id, listId: 'L1', priority: 5, status: 'todo', dependsOn: [], lastTouchedAt: new Date(NOW).toISOString() }, f);
 
-test('urgencia: vencida = 1 + k + 0.5; lejana = 1; usa horas libres de la disponibilidad', () => {
+test('urgencia: vencida = 1 + k + 0.5; lejana = 1; crece al acercarse la fecha y resta el trabajo pendiente', () => {
   const ctx = { now: NOW };
   close(P.urgency(mk('a', { deadline: '2026-10-18' }), {}, ctx).factor, 3);
   close(P.urgency(mk('a', { deadline: '2026-12-30' }), {}, ctx).factor, 1);
-  const av = { weekly: { mon: [{ start: '18:00', end: '21:00' }], tue: [{ start: '18:00', end: '21:00' }] }, overrides: {} };
-  const H = availability.freeMinutesBetween(av, NOW, NOW + 7 * 86400000); // 6 h libres en 7 días
-  const actx = { now: NOW, horizonMinutes: H, freeMinutesUntil: (ms, cap) => availability.freeMinutesBetween(av, NOW, ms, cap) };
-  // Deadline mañana a las 23:59 → 6 h libres hasta entonces; estimación 4 h → margen 2 h de 6 → U = 1 + 1.5·(1 − 2/6) = 2
-  close(P.urgency(mk('a', { deadline: '2026-10-20', estimateMin: 240 }), {}, actx).factor, 2);
+  // Fecha límite dentro de 3,5 días (H = 7 días) → U = 1 + 1.5·(1 − 3.5/7) = 1.75
+  close(P.urgency(mk('a', { deadline: '2026-10-22T21:00' }), {}, ctx).factor, 1.75);
+  // Con 12 h restantes de trabajo (estimado 16 h − 4 h dedicadas) el margen baja a 3 días → U = 1 + 1.5·(1 − 3/7)
+  close(P.urgency(mk('a', { deadline: '2026-10-22T21:00', estimateMin: 960, spentMin: 240 }), {}, ctx).factor, 1 + 1.5 * (1 - 3 / 7));
 });
 
 test('antigüedad: +0.02/día con tope 0.5', () => {

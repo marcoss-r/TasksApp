@@ -25,13 +25,13 @@
     if (!el) return;
     el.className = 'file-status ' + status;
     const labels = {
-      none: ['💾 Sin archivo de datos', 'Vincula un archivo para no perder datos'],
-      offline: ['⚠ Sin conexión con el archivo', 'Chrome necesita que vuelvas a conceder permiso'],
-      saving: ['⏳ Guardando…', targetName()],
-      saved: ['✔ Guardado en archivo', targetName() + (lastSavedAt ? ' · ' + new Date(lastSavedAt).toLocaleTimeString() : '')],
-      error: ['⚠ Error al guardar', lastError || '']
+      none: ['save', 'Sin archivo de datos', 'Vincula un archivo para no perder datos'],
+      offline: ['warning', 'Sin conexión con el archivo', 'Chrome necesita que vuelvas a conceder permiso'],
+      saving: ['timer', 'Guardando…', targetName()],
+      saved: ['check', 'Guardado en archivo', targetName() + (lastSavedAt ? ' · ' + new Date(lastSavedAt).toLocaleTimeString() : '')],
+      error: ['warning', 'Error al guardar', lastError || '']
     }[status];
-    const kids = [h('span', { title: labels[1] }, labels[0])];
+    const kids = [h('span', { title: labels[2] }, T.icon(labels[0]), labels[1])];
     if (status === 'offline' || status === 'error') kids.push(h('button', { class: 'btn btn-sm', onclick: reconnect }, status === 'offline' ? 'Reconectar archivo de datos' : 'Reintentar'));
     if (status === 'none' && fsSupported()) kids.push(h('button', { class: 'btn btn-sm', onclick: wizard }, 'Vincular'));
     mount(el, kids);
@@ -217,7 +217,7 @@
     }
     const s = T.store.getState(), d = r.data;
     const ok = await T.modal.confirm('Importar copia de seguridad',
-      'Vista previa de «' + name + '»: ' + d.lists.length + ' listas, ' + d.tasks.length + ' tareas, ' + d.plans.length + ' planes (actualizado ' + fmt(d.updatedAt) +
+      'Vista previa de «' + name + '»: ' + d.lists.length + ' listas, ' + d.tasks.length + ' tareas (actualizado ' + fmt(d.updatedAt) +
       '). Se sustituirán los datos actuales (' + s.lists.length + ' listas, ' + s.tasks.length + ' tareas).', 'Importar y sobrescribir', true);
     if (!ok) return;
     await T.store.replaceAll(d);
@@ -243,8 +243,8 @@
           handle ? h('button', { class: 'btn btn-danger', onclick: async () => { await unlink(); T.app.refresh(); } }, 'Desvincular') : null)
           : h('p', { class: 'muted' }, 'Este navegador no admite File System Access. Usa exportar/importar.')),
       h('div', { class: 'card row', style: { marginTop: '1rem' } },
-        h('button', { class: 'btn', onclick: exportDownload }, '⬇ Exportar JSON'),
-        h('button', { class: 'btn', onclick: importPick }, '⬆ Importar JSON…'),
+        h('button', { class: 'btn', onclick: exportDownload }, T.icon('download'), 'Exportar JSON'),
+        h('button', { class: 'btn', onclick: importPick }, T.icon('upload'), 'Importar JSON…'),
         h('span', { class: 'muted small' }, 'La importación muestra una vista previa antes de sobrescribir.')));
   }
 

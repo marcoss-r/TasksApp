@@ -5,17 +5,16 @@
   const { h, mount } = T.dom;
 
   const NAV = [
-    ['myDay', '#/my-day', '☀️', 'Mi día'],
-    ['next', '#/next', '⏭️', 'Siguiente'],
-    ['globalMap', '#/map', '🕸️', 'Mapa global'],
-    ['planner', '#/planner', '🗓️', 'Planificador'],
-    ['stats', '#/stats', '📊', 'Estadísticas'],
-    ['settings', '#/settings', '⚙️', 'Ajustes']
+    ['myDay', '#/my-day', 'clock', 'Mi día'],
+    ['next', '#/next', 'arrowRight', 'Siguiente'],
+    ['globalMap', '#/map', 'map', 'Mapa global'],
+    ['stats', '#/stats', 'bars', 'Estadísticas'],
+    ['settings', '#/settings', 'gear', 'Ajustes']
   ];
 
   function navItem(active, href, icon, label, extra) {
     return h('a', Object.assign({ class: 'nav-item' + (active ? ' active' : ''), href, 'aria-current': active ? 'page' : null }, extra || {}),
-      h('span', { 'aria-hidden': 'true' }, icon), h('span', null, label));
+      T.icon(icon, 'ico-gray'), h('span', null, label));
   }
 
   function render(el, route) {
@@ -23,15 +22,17 @@
       h('div', { class: 'sidebar-header' }, h('span', null, 'TaskMap')),
       h('nav', { 'aria-label': 'Vistas' }, NAV.map(([name, href, icon, label]) => navItem(route.name === name, href, icon, label))),
       h('div', { class: 'sidebar-section' }, h('span', null, 'Listas'),
-        h('button', { class: 'icon-btn', 'aria-label': 'Nueva lista', title: 'Nueva lista', onclick: () => T.listForm.open() }, '＋')),
+        h('button', { class: 'icon-btn section-add', 'aria-label': 'Nueva lista', title: 'Nueva lista', onclick: () => T.listForm.open() }, T.icon('plus'))),
       h('nav', { id: 'sidebar-lists', 'aria-label': 'Listas' }, renderLists(route)),
-      h('div', { class: 'sidebar-footer muted small' }, 'Atajos: ', h('kbd', null, 'N'), ' nueva · ', h('kbd', null, '/'), ' buscar · ', h('kbd', null, 'G'), ' mapa · ', h('kbd', null, 'P'), ' plan'));
+      h('div', { class: 'sidebar-footer muted small', title: 'Funcionan con una sola tecla cuando no estás escribiendo en un campo' },
+        h('div', null, 'Teclas rápidas:'),
+        h('div', null, h('kbd', null, 'N'), ' nueva tarea · ', h('kbd', null, '/'), ' buscar · ', h('kbd', null, 'G'), ' mapa global')));
   }
 
   let dragId = null;
   function renderLists(route) {
     const lists = T.store.getState().lists.filter((l) => !l.archived);
-    if (!lists.length) return h('p', { class: 'muted small', style: { padding: '0 .6rem' } }, 'Aún no hay listas. Crea una con ＋.');
+    if (!lists.length) return h('p', { class: 'muted small', style: { padding: '0 .6rem' } }, 'Aún no hay listas. Crea una con el botón +.');
     return lists.map((l) => {
       const active = route.name === 'list' && route.params.id === l.id;
       const el = h('a', {
@@ -49,9 +50,8 @@
         }
       },
       h('span', { class: 'swatch', style: { background: l.color }, 'aria-hidden': 'true' }),
-      l.icon ? h('span', { 'aria-hidden': 'true' }, l.icon) : null,
-      h('span', null, l.name), h('span', { class: 'chip', title: 'Prioridad de la lista' }, 'P' + l.priority),
-      h('span', { class: 'count', 'aria-label': 'tareas pendientes' }, T.selectors.activeCount(l.id) || ''));
+      h('span', { class: 'nav-label' }, l.name), h('span', { class: 'chip', title: 'Prioridad de la lista' }, 'P' + l.priority),
+      h('span', { class: 'count', 'aria-label': 'tareas pendientes' }, T.selectors.activeCount(l.id)));
       return el;
     });
   }

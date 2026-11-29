@@ -1,4 +1,4 @@
-// Atajos de teclado: N nueva tarea, / buscar, G mapa global, P planificador, Esc cerrar panel.
+// Atajos de teclado: N nueva tarea, / buscar, G mapa global, Esc cerrar panel.
 (function () {
   'use strict';
   const T = window.TaskMap;
@@ -27,7 +27,6 @@
     if (k === 'n') { e.preventDefault(); focusQuickAdd(); }
     else if (e.key === '/') { e.preventDefault(); const s = document.getElementById('global-search'); s.focus(); s.select(); }
     else if (k === 'g') { e.preventDefault(); T.app.go('#/map'); }
-    else if (k === 'p') { e.preventDefault(); T.app.go('#/planner'); }
   }
 
   T.keyboard = { init: () => document.addEventListener('keydown', onKey) };

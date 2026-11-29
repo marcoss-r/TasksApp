@@ -26,7 +26,7 @@
     <button class="btn" id="btn-notif">Probar notificación</button>
     <button class="btn" id="btn-audio">Probar sonido</button>
   </p>
-  <p><a href="index.html">← Volver a TaskMap</a></p>
+  <p><a href="index.html">Volver a TaskMap</a></p>
   <pre id="selftest-result" class="hidden"></pre>
 
   <script>
@@ -37,7 +37,7 @@
       function report(name, status, detail) {
         const tr = document.createElement('tr');
         tr.id = 'diag-' + name.replace(/\W+/g, '-');
-        const label = { ok: '✔ Funciona', fail: '✖ No disponible', warn: '⚠ Parcial' }[status];
+        const label = { ok: 'Funciona', fail: 'No disponible', warn: 'Parcial' }[status];
         tr.innerHTML = '<td></td><td><span class="' + status + '">' + label + '</span> <span class="muted small"></span></td>';
         tr.children[0].textContent = name;
         tr.querySelector('.muted').textContent = detail || '';

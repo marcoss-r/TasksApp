@@ -6,7 +6,7 @@
   const { h, mount } = T.dom;
   const { time } = T;
   const KEY = 'taskmap_timer';
-  // state: { mode: 'focus'|'break'|'flow', taskId, durationMs (null = cuenta hacia arriba), startedAt, pausedAt, pausedTotal, ended, count, nextTaskId }
+  // state: { mode: 'focus'|'break', taskId, durationMs, startedAt, pausedAt, pausedTotal, ended, count, nextTaskId }
   let state = null, interval = null, endTimeout = null, audio = null;
 
   function save() { try { if (state) localStorage.setItem(KEY, JSON.stringify(state)); else localStorage.removeItem(KEY); } catch (e) { /* sin almacenamiento */ } }
@@ -55,14 +55,7 @@
     save(); schedule(); tick(); T.app.refresh();
   }
   function startTask(taskId, minutes) {
-    const p = settings().planner;
-    if (p.method === 'flowtime' && !minutes) return start({ mode: 'flow', taskId, durationMs: null });
-    start({ mode: 'focus', taskId, durationMs: (minutes || p.focusMin) * 60000 });
-  }
-  function startBlock(b) {
-    const now = Date.now();
-    const ms = b.end > now && b.start < now ? b.end - now : b.end - b.start; // si ya ha empezado, hasta su fin
-    start({ mode: 'focus', taskId: b.taskId, durationMs: ms });
+    start({ mode: 'focus', taskId, durationMs: (minutes || settings().timer.focusMin) * 60000 });
   }
   function startBreak(minutes, nextTaskId) {
     start({ mode: 'break', taskId: null, durationMs: minutes * 60000, nextTaskId: nextTaskId || null });
@@ -77,48 +70,25 @@
     if (state && !state.pausedAt && r != null && !state.ended) endTimeout = setTimeout(tick, r + 50);
   }
 
-  // Aviso antes de que empiece un evento (solo con la app abierta)
-  let lastEventCheck = 0;
-  function checkEventReminders() {
-    const lead = settings().eventReminderMin;
-    const now = Date.now();
-    if (!lead || now - lastEventCheck < 20000) return;
-    lastEventCheck = now;
-    let done = [];
-    try { done = JSON.parse(localStorage.getItem('taskmap_reminded') || '[]'); } catch (e) { done = []; }
-    for (const ev of T.selectors.eventsBetween(now, now + lead * 60000)) {
-      const r = T.model.eventRange(ev), key = ev.id + '@' + ev.eventStart;
-      if (r.start <= now || done.includes(key) || !T.model.isActive(ev)) continue;
-      done.push(key);
-      const mins = Math.max(1, Math.round((r.start - now) / 60000));
-      const msg = '«' + ev.title + '» empieza en ' + mins + ' min (' + time.msToHm(r.start) + ')';
-      ensureAudio();
-      notify('TaskMap · Próximo evento', msg);
-      T.toast.show('📅 ' + msg, { timeout: 15000, action: { label: 'Ver', fn: () => T.app.selectTask(ev.id) } });
-      beep();
-    }
-    try { localStorage.setItem('taskmap_reminded', JSON.stringify(done.slice(-200))); } catch (e) { /* sin almacenamiento */ }
-  }
-
   function tick() {
-    checkEventReminders();
     const mini = document.getElementById('timer-mini');
     const disp = document.getElementById('timer-display');
     const text = display();
     if (disp) disp.textContent = text;
-    if (mini) mount(mini, state ? h('a', { href: '#/planner', class: 'file-status', title: 'Temporizador' }, (state.mode === 'break' ? '☕ ' : '⏱ ') + text + (state.pausedAt ? ' ⏸' : '')) : null);
-    setTitle(state ? (state.ended ? '⏰ ¡Tiempo! · ' : (state.mode === 'break' ? '☕ ' : '⏱ ') + text + ' · ') : '');
+    if (mini) mount(mini, state ? h('a', { href: '#/my-day', class: 'file-status', title: 'Temporizador (ver en Mi día)' }, T.icon(state.mode === 'break' ? 'coffee' : 'timer'), text, state.pausedAt ? T.icon('pause') : null) : null);
+    setTitle(titlePrefix());
     if (state && !state.ended && !state.pausedAt && remainingMs() === 0) finish();
   }
-  function setTitle(prefix) { document.title = prefix + document.title.replace(/^(⏰ ¡Tiempo! · |[⏱☕] [\d:]+ · )/, ''); }
-  const titlePrefix = () => (state ? (state.ended ? '⏰ ¡Tiempo! · ' : (state.mode === 'break' ? '☕ ' : '⏱ ') + display() + ' · ') : '');
+  // Prefijo de la pestaña (solo texto): «¡Tiempo! · », «24:59 · » o «Descanso 04:59 · »
+  function setTitle(prefix) { document.title = prefix + document.title.replace(/^(¡Tiempo! · |(Descanso )?[\d:]+ · )/, ''); }
+  const titlePrefix = () => (state ? (state.ended ? '¡Tiempo! · ' : (state.mode === 'break' ? 'Descanso ' : '') + display() + ' · ') : '');
 
   function finish() {
     state.ended = true; save();
-    setTitle('⏰ ¡Tiempo! · ');
+    setTitle('¡Tiempo! · ');
     beep();
     const isBreak = state.mode === 'break';
-    const title = isBreak ? 'Fin del descanso' : '¡Bloque de foco terminado!';
+    const title = isBreak ? 'Fin del descanso' : '¡Pomodoro terminado!';
     const body = isBreak ? 'Vuelve al trabajo cuando quieras.' : taskTitle();
     const sys = notify('TaskMap · ' + title, body);
     showAlarm(title + (body ? ' — ' + body : ''), sys);
@@ -128,7 +98,7 @@
   function showAlarm(msg) {
     const box = document.getElementById('banners');
     if (!box) return;
-    mount(box, h('div', { class: 'banner alarm', role: 'alert' }, '⏰ ' + msg, h('span', { class: 'grow' }), h('button', { class: 'btn btn-sm', onclick: clearAlarm }, 'Entendido')));
+    mount(box, h('div', { class: 'banner alarm', role: 'alert' }, T.icon('clock'), msg, h('span', { class: 'grow' }), h('button', { class: 'btn btn-sm', onclick: clearAlarm }, 'Entendido')));
   }
   function clearAlarm() { const box = document.getElementById('banners'); if (box) mount(box); setTitle(''); }
 
@@ -140,22 +110,22 @@
   }
 
   function nextBreakMinutes(count) {
-    const p = settings().planner;
+    const p = settings().timer;
     return count % p.longBreakEvery === 0 ? p.longBreakMin : p.shortBreakMin;
   }
 
-  // Al cerrar un bloque de foco: ¿Terminada? / Continuar en el siguiente / Registrar y parar
+  // Al cerrar un pomodoro: ¿Terminada? / Continuar en el siguiente / Registrar y parar
   function focusEndDialog(workedMs) {
     const taskId = state.taskId;
     const minutes = Math.max(1, Math.round(workedMs / 60000));
     const count = (state.count || 0) + 1;
-    const brk = state.mode === 'flow' ? Math.max(5, Math.round(minutes * (settings().planner.breakRatio || 0.2))) : nextBreakMinutes(count);
+    const brk = nextBreakMinutes(count);
     const t = T.store.get(taskId);
-    T.modal.choice('Bloque terminado', h('div', null, h('p', null, (t ? '«' + t.title + '»' : 'Foco') + ': ' + time.formatDuration(minutes) + ' trabajados.'),
+    T.modal.choice('Pomodoro terminado', h('div', null, h('p', null, (t ? '«' + t.title + '»' : 'Foco') + ': ' + time.formatDuration(minutes) + ' trabajados.'),
       h('p', { class: 'muted small' }, 'Se registrarán en el tiempo de la tarea. Descanso sugerido: ' + brk + ' min.')), [
       { label: 'Registrar y parar', value: 'stop' },
       { label: 'Continuar en el siguiente', value: 'continue' },
-      { label: '✓ Terminada', primary: true, value: 'done' }
+      { label: 'Terminada', primary: true, value: 'done' }
     ]).then((v) => {
       clearAlarm();
       if (!v) { discardIfEnded(); return; }
@@ -172,15 +142,15 @@
   function breakEndDialog() {
     const nextId = state.nextTaskId;
     const t = nextId && T.store.get(nextId);
-    T.modal.choice('Fin del descanso', t ? '¿Seguimos con «' + t.title + '»?' : '¿Empezar otro bloque de foco?', [
-      { label: 'Parar', value: 'stop' }, { label: t ? '▶ Siguiente foco' : '▶ Foco sin tarea', primary: true, value: 'go' }
+    T.modal.choice('Fin del descanso', t ? '¿Seguimos con «' + t.title + '»?' : '¿Empezar otro pomodoro?', [
+      { label: 'Parar', value: 'stop' }, { label: t ? 'Siguiente foco' : 'Foco sin tarea', primary: true, value: 'go' }
     ]).then((v) => {
       clearAlarm();
       if (v === 'go') startTask(nextId || null); else discard();
     });
   }
 
-  // Parar antes de tiempo un foco (o un flowtime): abre el mismo cierre
+  // Parar antes de tiempo un pomodoro: abre el mismo cierre
   function stopEarly() {
     if (!state) return;
     if (state.mode === 'break') return discard();
@@ -191,24 +161,24 @@
 
   // ---------- Interfaz ----------
   function renderCard(el) {
-    const tasks = T.selectors.sortTasks(T.store.getState().tasks.filter((t) => T.model.isActive(t) && !T.model.isEvent(t) && !T.selectors.isBlocked(t))).slice(0, 100);
+    const tasks = T.selectors.sortTasks(T.store.getState().tasks.filter((t) => T.model.isActive(t) && !T.selectors.isBlocked(t))).slice(0, 100);
     if (!state) {
       const sel = h('select', { id: 'timer-task', class: 'input', style: { maxWidth: '320px' }, 'aria-label': 'Tarea para el temporizador' },
         h('option', { value: '' }, '(sin tarea)'), tasks.map((t) => h('option', { value: t.id }, t.title)));
-      const p = settings().planner;
+      const p = settings().timer;
       return mount(el, h('div', { class: 'card timer', style: { marginBottom: '1rem' } },
-        h('strong', null, '⏱ Temporizador'), sel,
-        h('button', { id: 'timer-start', class: 'btn btn-primary', onclick: () => startTask(sel.value || null) }, p.method === 'flowtime' ? '▶ Empezar (flowtime)' : '▶ Foco ' + p.focusMin + ' min'),
-        h('button', { class: 'btn', onclick: () => startBreak(p.shortBreakMin) }, '☕ Descanso ' + p.shortBreakMin + ' min')));
+        h('strong', null, T.icon('timer'), 'Temporizador'), sel,
+        h('button', { id: 'timer-start', class: 'btn btn-primary', onclick: () => startTask(sel.value || null) }, T.icon('play'), 'Foco ' + p.focusMin + ' min'),
+        h('button', { class: 'btn', onclick: () => startBreak(p.shortBreakMin) }, T.icon('coffee'), 'Descanso ' + p.shortBreakMin + ' min')));
     }
-    const label = state.mode === 'break' ? '☕ Descanso' : state.mode === 'flow' ? '🌊 Flowtime' : '🎯 Foco';
+    const label = state.mode === 'break' ? [T.icon('coffee'), 'Descanso'] : [T.icon('target'), 'Foco'];
     mount(el, h('div', { class: 'card timer', style: { marginBottom: '1rem' } },
       h('span', { id: 'timer-display', class: 'timer-display', 'aria-live': 'off' }, display()),
       h('div', { class: 'grow' }, h('div', null, h('strong', null, label), state.pausedAt ? ' (en pausa)' : ''), taskTitle() ? h('div', { class: 'muted' }, taskTitle()) : null),
-      state.pausedAt ? h('button', { class: 'btn', onclick: resume }, '▶ Reanudar') : h('button', { class: 'btn', onclick: pause }, '⏸ Pausa'),
-      state.mode === 'break' ? h('button', { class: 'btn', onclick: discard }, '⏭ Saltar descanso')
-        : h('button', { class: 'btn btn-primary', onclick: stopEarly }, state.mode === 'flow' ? '⏹ Parar y descansar' : '⏹ Terminar bloque'),
-      h('button', { class: 'btn btn-ghost', onclick: discard, title: 'Descarta sin registrar tiempo' }, '✕ Descartar')));
+      state.pausedAt ? h('button', { class: 'btn', onclick: resume }, T.icon('play'), 'Reanudar') : h('button', { class: 'btn', onclick: pause }, T.icon('pause'), 'Pausa'),
+      state.mode === 'break' ? h('button', { class: 'btn', onclick: discard }, T.icon('skip'), 'Saltar descanso')
+        : h('button', { class: 'btn btn-primary', onclick: stopEarly }, T.icon('stop'), 'Terminar pomodoro'),
+      h('button', { class: 'btn btn-ghost', onclick: discard, title: 'Descarta sin registrar tiempo' }, T.icon('close'), 'Descartar')));
   }
 
   // Sección «Tiempo» en el detalle de tarea
@@ -229,12 +199,10 @@
     return v == null ? null : (m[1] === '-' ? -v : v);
   }
 
-  // Sección «Tiempo» del detalle: estimado (editable), dedicado (pomodoros + a mano) y restante (lo que usa el planificador)
+  // Sección «Tiempo» del detalle: estimado (editable), dedicado (pomodoros + a mano) y restante
   function detailSection(task) {
-    if (T.model.isEvent(task)) return null; // un evento no se cronometra: dura lo que dura
-    const def = settings().planner.defaultEstimateMin;
     const est = task.estimateMin, spent = task.spentMin || 0;
-    const rest = T.model.remainingMin(task, def);
+    const rest = T.model.remainingMin(task);
     const over = est != null && spent > est;
     const pct = est ? Math.min(100, Math.round(100 * spent / est)) : 0;
     const running = state && state.taskId === task.id;
@@ -264,19 +232,19 @@
         h('div', { class: 'time-stat' }, h('span', null, 'Estimado'), estInput),
         h('div', { class: 'time-stat' }, h('span', null, 'Dedicado'), h('strong', { id: 'td-spent' }, f(spent))),
         h('div', { class: 'time-stat' + (over ? ' over' : '') }, h('span', null, 'Restante'),
-          h('strong', { id: 'td-remaining' }, est == null ? '≈ ' + f(rest) : f(rest)))),
+          h('strong', { id: 'td-remaining' }, rest == null ? '—' : f(rest)))),
       h('p', { class: 'muted small', style: { margin: '.35rem 0' } },
-        est == null ? 'Sin estimación: el planificador la trata como ' + f(def) + ' restantes. '
-          : over ? 'Excedida en ' + f(spent - est) + ': el planificador ya no la programa hasta que reestimes. '
-          : 'El planificador y la urgencia usan el tiempo restante. ',
+        est == null ? 'Sin estimación. '
+          : over ? 'Excedida en ' + f(spent - est) + '. '
+          : '',
         spent ? '(' + sessions + (sessions === 1 ? ' sesión' : ' sesiones') + ' de temporizador' + (manual ? ' · ' + f(manual) + ' añadidos a mano' : '') + ')' : ''),
       est ? h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Progreso respecto a la estimación', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100, style: { margin: '.4rem 0' } },
         h('span', { style: { width: pct + '%', background: over ? 'var(--warn)' : 'var(--ok)' } })) : null,
       h('div', { class: 'row', style: { marginTop: '.4rem' } },
         h('span', { class: 'small' }, 'Añadir tiempo:'), addInput, h('button', { class: 'btn btn-sm', onclick: submit }, 'Añadir'),
         [5, 15, 25].map((m) => h('button', { class: 'btn btn-sm', 'aria-label': 'Añadir ' + m + ' minutos', onclick: () => addTime(task, m) }, '+' + m))),
-      h('div', { class: 'row', style: { marginTop: '.4rem' } }, running ? h('span', { class: 'chip chip-ok' }, '⏱ en curso ' + display() + ' (se suma al cerrar el bloque)')
-        : h('button', { class: 'btn btn-sm btn-primary', disabled: T.model.isFinished(task), onclick: () => startTask(task.id) }, '▶ Empezar pomodoro')));
+      h('div', { class: 'row', style: { marginTop: '.4rem' } }, running ? h('span', { class: 'chip chip-ok' }, T.icon('timer'), 'en curso ' + display() + ' (se suma al cerrar el pomodoro)')
+        : h('button', { class: 'btn btn-sm btn-primary', disabled: T.model.isFinished(task), onclick: () => startTask(task.id) }, T.icon('play'), 'Empezar pomodoro')));
   }
 
   function init() {
@@ -284,7 +252,7 @@
     if (state && !state.ended && state.durationMs != null && !state.pausedAt && remainingMs() === 0) {
       // terminó con la pestaña cerrada
       state.ended = true; save();
-      showAlarm('El bloque terminó mientras TaskMap estaba cerrado.');
+      showAlarm('El pomodoro terminó mientras TaskMap estaba cerrado.');
       setTimeout(() => (state.mode === 'break' ? breakEndDialog() : focusEndDialog(state.durationMs)), 300);
     } else if (state && state.ended) discard();
     interval = setInterval(tick, 1000);
@@ -293,5 +261,5 @@
   }
 
   T.views.taskDetail.topSections.push(detailSection);
-  T.timer = { init, startTask, startBlock, startBreak, pause, resume, discard, stopEarly, renderCard, titlePrefix, state: () => state, _finish: () => finish() };
+  T.timer = { init, startTask, startBreak, pause, resume, discard, stopEarly, renderCard, titlePrefix, state: () => state, _finish: () => finish() };
 })();

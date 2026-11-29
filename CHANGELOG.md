@@ -99,3 +99,20 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - Los eventos ya no puntúan ni aparecen en el laboratorio. Su preparación no hereda prioridad del evento: sube por urgencia, porque su fecha límite es el inicio del evento.
 - Los eventos no pueden coincidir: crear, mover o convertir en evento algo que se solapa con otro evento pendiente se rechaza indicando con cuál choca (`model.eventConflicts`). Que uno empiece justo cuando acaba otro está permitido.
 
+## Fase 11 — Simplificación
+- **Fuera**: disponibilidad (franjas libres), planificador y planes, cuotas y franjas horarias por lista, eventos con hora fija (y sus avisos), energía y «se puede repartir en varias sesiones». Se borran `core/availability.js`, `core/planner.js`, `ui/availabilityEditor.js`, `ui/plannerView.js` y sus tests; la ruta `#/planner` y el atajo `P` desaparecen.
+- **Se mantiene**: puntuación de prioridad (base × urgencia × antigüedad, herencia por dependencias, laboratorio), tiempo estimado / dedicado / restante, pomodoro, dependencias, mapas, bloqueos, checklist, Mi día, Siguiente, estadísticas y copias de seguridad.
+- La urgencia por fecha límite usa ahora horas de calendario: margen = tiempo hasta la fecha − tiempo restante, dentro del horizonte H (7 días por defecto). Sin estimación, el restante se muestra como «—» y no se supone ningún valor.
+- Temporizador: los ajustes pasan de `settings.planner` a `settings.timer` (foco, descanso corto, descanso largo y cada cuántos pomodoros), editables en Ajustes → General. Sin flowtime. El temporizador en curso se muestra en Mi día y Siguiente; el mini temporizador de la barra superior lleva a Mi día.
+- **Esquema 5** (migración 4 → 5): los eventos pasan a tareas normales con fecha límite = su inicio y prioridad P5; se eliminan `kind`, `eventStart`, `eventEnd`, `energy`, `splittable`, `quota`, `timeWindows`, `availability`, `plans`, `settings.planner` y `eventReminderMin`. IndexedDB pasa a la versión 2 y borra los almacenes `availability` y `plans`. Las copias exportadas con esquema 4 siguen siendo importables.
+- Datos de demostración: 4 listas y 17 tareas, sin cuotas ni eventos.
+- Icono propio (`assets/taskmap.svg`, cuaderno con checklist) como favicon y `assets/taskmap.ico` (16–256 px) para el acceso directo del escritorio, que abre `index.html` en Chrome.
+
+## Iconos neón (sin emojis)
+- Se retiran todos los emojis de la interfaz. `src/utils/icons.js` (`T.icon(nombre)`) dibuja iconos SVG de trazo fino (1,3), sin relleno, con halo neón del color del trazo (`.ico` en `components.css`, `drop-shadow` con `currentColor`).
+- Navegación en gris neón: Mi día = reloj, Siguiente = flecha a la derecha, Mapa global = mapa del tesoro (camino punteado y X), Estadísticas = diagrama de barras, Ajustes = engranaje. Fijar = chincheta gris neón.
+- Tema: sol naranja neón (claro), luna azul neón (oscuro), monitor gris (según el sistema).
+- Bloqueado = señal de prohibido: círculo rojo neón con barra blanca neón.
+- El resto de botones, chips y avisos usan iconos del mismo estilo; el título de la pestaña lleva solo texto («¡Tiempo! · », «24:59 · », «Descanso 04:59 · »).
+- **Decisión:** se quita el campo «Icono (emoji)» de las listas (el color ya las identifica); el dato `icon` se conserva en el modelo pero no se muestra.
+- La autoprueba comprueba que ninguna vista principal muestra emojis.

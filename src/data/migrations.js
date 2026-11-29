@@ -27,6 +27,26 @@
     3: (d) => {
       d.tasks = (d.tasks || []).map((t) => (t.kind === 'event' ? Object.assign({}, t, { priority: null }) : t));
       return d;
+    },
+    // 4 → 5: simplificación. Fuera disponibilidad, planificador, planes, cuotas, eventos, energía y «divisible».
+    // Los eventos pasan a ser tareas con fecha límite = su inicio. Los ajustes del pomodoro pasan a settings.timer.
+    4: (d) => {
+      d.tasks = (d.tasks || []).map((t) => {
+        const c = Object.assign({}, t);
+        if (c.kind === 'event') { c.deadline = c.eventStart || c.deadline || null; c.priority = 5; }
+        ['kind', 'eventStart', 'eventEnd', 'energy', 'splittable'].forEach((k) => delete c[k]);
+        return c;
+      });
+      d.lists = (d.lists || []).map((l) => { const c = Object.assign({}, l); delete c.quota; delete c.timeWindows; return c; });
+      const s = d.settings;
+      if (s) {
+        const p = s.planner || {};
+        s.timer = { focusMin: p.focusMin, shortBreakMin: p.shortBreakMin, longBreakMin: p.longBreakMin, longBreakEvery: p.longBreakEvery };
+        Object.keys(s.timer).forEach((k) => { if (s.timer[k] == null) delete s.timer[k]; });
+        delete s.planner; delete s.eventReminderMin;
+      }
+      delete d.availability; delete d.plans;
+      return d;
     }
   };
 
@@ -47,14 +67,11 @@
     const s = d.settings || {};
     d.settings = Object.assign({}, defaults, s, {
       priority: Object.assign({}, defaults.priority, s.priority),
-      planner: Object.assign({}, defaults.planner, s.planner),
+      timer: Object.assign({}, defaults.timer, s.timer),
       schemaVersion: CURRENT
     });
-    d.availability = d.availability && d.availability.weekly ? d.availability : model.defaultAvailability();
-    d.availability.overrides = d.availability.overrides || {};
     d.lists = d.lists || [];
     d.tasks = d.tasks || [];
-    d.plans = d.plans || [];
     d.schemaVersion = CURRENT;
     return d;
   }

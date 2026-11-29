@@ -139,41 +139,18 @@
     T.prefs.set('graph:global:hidden', []);
   });
 
-  add('planificador: genera plan con dependencias, cuotas, fijar y replanificar', async () => {
-    const all = [{ start: '00:00', end: '23:59' }];
-    T.store.setAvailability({ weekly: { mon: all, tue: all, wed: all, thu: all, fri: all, sat: all, sun: all }, overrides: {} });
-    const fun = T.store.getState().lists.find((l) => l.name === 'Ocio ST');
-    T.store.updateList(fun.id, { quota: { minMinutesPerWeek: 120, minPercentOfFree: null, maxMinutesPerDay: null, maxPercentOfFree: null } });
-    T.store.updateSettings({ planner: { horizon: 'today', method: 'pomodoro' } });
-    location.hash = '#/planner'; await frame();
-    $('#pl-generate').click(); await frame();
-    const p = T.plannerView.currentPlan();
-    assert(p && p.blocks.length > 0, 'plan generado');
-    const focus = p.blocks.filter((b) => b.type === 'focus');
-    const idx = (title) => focus.findIndex((b) => T.store.get(b.taskId).title === title);
-    if (idx('Construir') >= 0) assert(idx('Diseñar') >= 0 && idx('Diseñar') < idx('Construir'), 'dependencias en orden');
-    assert(document.querySelectorAll('#view .block').length === p.blocks.length, 'línea temporal');
-    const first = focus[0];
-    $('[data-block-id="' + first.id + '"] [aria-label="Fijar bloque"]').click(); await frame();
-    assert(T.plannerView.currentPlan().blocks.find((b) => b.id === first.id).pinned, 'fijado');
-    T.plannerView.replanRest(); await frame();
-    const p2 = T.plannerView.currentPlan();
-    assert(p2.blocks.some((b) => b.id === first.id && b.pinned), 'el fijado se conserva');
-    assert(new Set(p2.blocks.map((b) => b.id)).size === p2.blocks.length, 'ids únicos');
-    $('#pl-now').click(); await frame();
-    assert(document.querySelector('#view .block strong') || document.body.textContent.includes('No hay ninguna'), 'siguiente tarea ahora');
-  });
-
   add('temporizador: fin de bloque → aviso, registro de tiempo, terminada y descanso', async () => {
     const l = T.store.getState().lists[0];
     const t = T.store.addTask({ listId: l.id, title: 'Cronometrada', estimateMin: 1 });
     T.store.updateTask(t.id, { spentMin: 1 });
     T.timer.startTask(t.id, 0.02); // 1,2 s
     await frame();
-    assert(/⏱/.test(document.getElementById('timer-mini').textContent), 'mini temporizador');
+    assert(document.querySelector('#timer-mini .ico-timer'), 'mini temporizador');
+    location.hash = '#/my-day'; await frame();
+    assert(document.querySelector('#view .timer-display'), 'temporizador en curso visible en Mi día');
     await wait(1600);
     assert(document.querySelector('.banner.alarm'), 'aviso destacado');
-    assert(document.title.startsWith('⏰'), 'título de la pestaña: ' + document.title);
+    assert(document.title.startsWith('¡Tiempo!'), 'título de la pestaña: ' + document.title);
     const btn = [...document.querySelectorAll('.modal .btn')].find((b) => b.textContent.includes('Terminada'));
     assert(btn, 'diálogo de cierre');
     btn.click(); await frame();
@@ -181,7 +158,7 @@
     assert(done.status === 'done' && done.spentMin === 2 && done.timeLog.length === 1, 'registro: ' + JSON.stringify([done.status, done.spentMin, done.timeLog]));
     assert(T.timer.state() && T.timer.state().mode === 'break', 'descanso iniciado');
     T.timer.discard(); await frame();
-    assert(!T.timer.state() && !document.title.startsWith('⏰'), 'descartado');
+    assert(!T.timer.state() && !document.title.startsWith('¡Tiempo!'), 'descartado');
   });
 
   add('laboratorio: vista previa en vivo de A–D y guardar', async () => {
@@ -218,46 +195,6 @@
     T.app.selectTask(null); await frame();
   });
 
-  add('eventos: alta, preparación, hueco libre en el plan y Mi día', async () => {
-    const l = T.store.getState().lists[0];
-    location.hash = '#/list/' + l.id; await frame();
-    [...document.querySelectorAll('#view .btn')].find((b) => b.textContent.includes('Nuevo evento')).click(); await frame();
-    const start = new Date(Date.now() + 2 * 3600000); start.setMinutes(0, 0, 0);
-    const iso = T.time.toISODate(start), hm = T.time.msToHm(start.getTime()), hmEnd = T.time.msToHm(start.getTime() + 3600000);
-    const inputs = document.querySelectorAll('.modal input');
-    type(inputs[0], 'Dentista'); type(inputs[1], iso); type(inputs[2], hm); type(inputs[3], hmEnd < hm ? '23:59' : hmEnd);
-    [...document.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Crear evento').click(); await frame();
-    const ev = T.store.getState().tasks.find((t) => t.title === 'Dentista');
-    assert(ev && ev.kind === 'event' && ev.eventStart === iso + 'T' + hm, 'evento creado: ' + JSON.stringify(ev && [ev.kind, ev.eventStart]));
-    assert($('#td-ev-start') && !$('#td-estimate'), 'detalle de evento sin sección de tiempo');
-    assert($('#td-priority').disabled && $('#td-priority').value === '–' && ev.priority === null, 'evento sin prioridad');
-    assert($('[data-task-id="' + ev.id + '"]').textContent.includes('P –'), 'fila con «P –»');
-    T.taskForm.newEvent(l.id); await frame();
-    const again = document.querySelectorAll('.modal input');
-    type(again[0], 'Choca'); type(again[1], iso); type(again[2], hm); type(again[3], hmEnd < hm ? '23:59' : hmEnd);
-    [...document.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Crear evento').click(); await frame();
-    assert(!T.store.getState().tasks.some((t) => t.title === 'Choca'), 'no se crea un evento que se solapa');
-    assert([...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('no pueden coincidir')), 'mensaje de solape');
-    [...document.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Cancelar').click(); await frame();
-    assert([...document.querySelectorAll('#view .group-title')].some((g) => g.textContent.includes('Próximos eventos')), 'sección de eventos en la lista');
-    const prep = T.store.addTask({ listId: l.id, title: 'Buscar informe dental', estimateMin: 25 });
-    assert(T.store.addDependency(ev.id, prep.id).ok, 'preparación');
-    assert(T.selectors.scores().get(prep.id).viaEvent === ev.id, 'la preparación hereda la fecha del evento');
-    assert(!T.selectors.nextTasks(100).some((t) => t.id === ev.id), 'un evento no aparece en Siguiente');
-    T.store.updateSettings({ planner: { horizon: 'week', method: 'pomodoro' } });
-    T.plannerView.generate(); await frame();
-    const p = T.plannerView.currentPlan(), r = T.model.eventRange(ev);
-    assert(p.blocks.some((b) => b.type === 'event' && b.taskId === ev.id), 'evento en la línea temporal');
-    assert(p.blocks.filter((b) => b.type === 'focus').every((b) => b.end <= r.start || b.start >= r.end), 'nada encima del evento');
-    const prepBlock = p.blocks.find((b) => b.taskId === prep.id);
-    assert(prepBlock && prepBlock.end <= r.start, 'la preparación va antes');
-    T.app.selectTask(null);
-    location.hash = '#/my-day'; await frame();
-    if (T.time.toISODate(start) === T.time.todayISO()) assert(document.querySelector('#view').textContent.includes('Eventos de hoy'), 'Mi día');
-    location.hash = '#/list/' + l.id + '/map'; await frame(); await wait(200);
-    assert(T.graphView.cy.getElementById(ev.id).hasClass('event'), 'nodo de evento en el mapa');
-  });
-
   const key = (k) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
 
   add('pulido: demo, atajos, búsqueda, estadísticas', async () => {
@@ -265,13 +202,11 @@
     [...document.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Sustituir').click();
     await wait(300);
     const s = T.store.getState();
-    assert(s.lists.length === 4 && s.tasks.length === 18, 'demo: ' + s.lists.length + '/' + s.tasks.length);
+    assert(s.lists.length === 4 && s.tasks.length === 17, 'demo: ' + s.lists.length + '/' + s.tasks.length);
     assert(!T.graph.cyclicIds(s.tasks).length, 'demo sin ciclos');
     document.activeElement.blur();
     key('g'); await frame();
     assert(location.hash === '#/map', 'G → mapa');
-    key('p'); await frame();
-    assert(location.hash === '#/planner', 'P → planificador');
     key('n'); await wait(120);
     assert(document.activeElement.id === 'quick-add', 'N → alta rápida');
     document.activeElement.blur();
@@ -283,6 +218,16 @@
     T.app.selectTask(s.tasks[1].id); await frame();
     key('Escape'); await frame();
     assert(!T.ui.selectedTaskId, 'Esc cierra el panel');
+    // Sin emojis: solo iconos SVG neón
+    const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u;
+    const withBlocker = s.tasks.find((t) => t.blockers.length);
+    for (const hh of ['#/my-day', '#/next', '#/map', '#/stats', '#/settings', '#/list/' + s.lists[0].id]) {
+      location.hash = hh; T.app.selectTask(withBlocker ? withBlocker.id : null); await frame();
+      const m = document.body.innerText.match(emoji);
+      assert(!m, 'emoji en ' + hh + ': ' + (m && m[0]));
+    }
+    T.app.selectTask(null);
+    assert(document.querySelectorAll('.nav-item .ico').length >= 5 && document.querySelector('#theme-btn .ico'), 'iconos de navegación y tema');
     location.hash = '#/stats'; await frame();
     assert(document.querySelector('#view').textContent.includes('Real / estimado global'), 'estadísticas');
   });

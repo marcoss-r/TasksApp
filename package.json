@@ -2,7 +2,7 @@
   "name": "taskmap",
   "version": "0.1.0",
   "private": true,
-  "description": "TaskMap: gestor de tareas local (file://) con prioridades compuestas, mapas y planificador",
+  "description": "TaskMap: gestor de tareas local (file://) con prioridades compuestas, mapas y pomodoro",
   "scripts": {
     "test": "node --test tests/*.test.js",
     "smoke": "node tools/smoke.js"

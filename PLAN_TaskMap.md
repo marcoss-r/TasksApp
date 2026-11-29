@@ -258,6 +258,8 @@ Las tareas **bloqueadas** se calculan igualmente (para que puedan heredar a sus 
 
 ### 4.5 Garantizar tiempo a listas de baja prioridad: cuotas
 
+> **Retirado en la fase 11 (simplificación).** Se conserva como referencia histórica.
+
 Ordenar no basta: si siempre hay trabajo pendiente, el ocio nunca llega a planificarse. Por eso el planificador usa **cuotas por lista** además de la puntuación:
 
 Las cuotas admiten **minutos y porcentaje** (DECIDIDO). Se puede rellenar uno, otro o ambos:
@@ -304,11 +306,13 @@ Pantalla en Ajustes con:
 6. **Planificador**: editor de disponibilidad (plantilla semanal + excepciones), generador de plan, línea temporal del día/semana, temporizador.
 7. **Ajustes**: laboratorio de prioridades, método de organización, tema, copias de seguridad.
 
-Atajos de teclado: `N` nueva tarea, `/` buscar, `G` mapa, `P` planificador, `Esc` cerrar panel.
+Atajos de teclado: `N` nueva tarea, `/` buscar, `G` mapa, `Esc` cerrar panel. (`P` planificador, retirado en la fase 11.)
 
 ---
 
 ## 6. Planificador
+
+> **Retirado en la fase 11 (simplificación)**: disponibilidad, planificador, planes y eventos. Del apartado 6.4 queda el temporizador pomodoro (25/5/15×4, configurable en Ajustes → General).
 
 ### 6.1 Disponibilidad
 - Plantilla semanal de franjas libres + excepciones por fecha.
@@ -399,6 +403,8 @@ Cada fase termina con: tests en verde, comprobación manual en el navegador, ent
 - [x] **Fase 8 — Temporizador**: métodos, notificaciones, registro de tiempo.
 - [x] **Fase 9 — Laboratorio de prioridades**: UI con deslizadores y vista previa.
 - [x] **Fase 10 — Pulido**: atajos, búsqueda, copias rotativas diarias, accesibilidad, datos de demostración, estadísticas simples (tiempo por lista/semana, estimado vs. real).
+- [x] **Fase 11 — Simplificación**: fuera disponibilidad, planificador, planes, cuotas y franjas por lista, eventos, energía y «divisible». Se mantienen la puntuación de prioridad, el tiempo estimado/dedicado/restante y el pomodoro. Esquema 5. Acceso directo con icono propio.
+  *Aceptación*: la urgencia funciona con horas de calendario; los datos antiguos migran sin errores; tests y autoprueba en verde.
 - [ ] **Opcional**: tareas recurrentes, subtareas como tareas reales, vista calendario, importación desde Microsoft To Do (export CSV/JSON).
 
 ---
