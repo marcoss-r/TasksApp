@@ -82,26 +82,36 @@
       else mount(body, h('p', { class: 'empty' }, 'El mapa estará disponible pronto.'));
       return;
     }
-    const groupBy = T.prefs.get('groupBy', 'none'), showDone = T.prefs.get('showDone', false);
+    const groupBy = T.prefs.get('groupBy', 'none');
     const all = T.store.tasksOf(list.id);
     const active = T.selectors.sortTasks(all.filter(model.isActive));
     const finished = all.filter(model.isFinished).sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
     let content;
     if (groupBy === 'status') {
-      content = ['doing', 'todo'].map((s) => {
-        const ts = active.filter((t) => t.status === s);
-        return ts.length ? [h('h3', { class: 'group-title' }, model.STATUS_LABELS[s] + ' (' + ts.length + ')'), taskList(ts)] : null;
+      content = ['doing', 'todo', 'done', 'cancelled'].map((s) => {
+        const ts = (s === 'doing' || s === 'todo' ? active : finished).filter((t) => t.status === s);
+        return ts.length ? section('st_' + s, model.STATUS_LABELS[s] + ' (' + ts.length + ')', taskList(ts), s === 'doing' || s === 'todo') : null;
       });
-    } else content = taskList(active, { empty: all.length ? 'Todo hecho' : 'Añade la primera tarea con el campo de arriba.' });
+    } else {
+      content = [taskList(active, { empty: all.length ? 'Todo hecho' : 'Añade la primera tarea con el campo de arriba.' }),
+        finished.length ? section('finished', 'Completadas (' + finished.length + ')', taskList(finished), false) : null];
+    }
     mount(el, header, tabs,
       T.taskForm.quickAdd(list.id),
       h('div', { class: 'row', style: { marginBottom: '.6rem' } },
         h('label', { class: 'row small' }, 'Agrupar: ', h('select', { id: 'lv-group', class: 'input', style: { width: 'auto' }, onchange: (e) => { T.prefs.set('groupBy', e.target.value); T.app.refresh(); } },
           options([['none', 'Sin agrupar'], ['status', 'Por estado']], groupBy))),
-        h('label', { class: 'row small' }, h('input', { id: 'lv-done', type: 'checkbox', checked: showDone, onchange: (e) => { T.prefs.set('showDone', e.target.checked); T.app.refresh(); } }), 'Mostrar completadas'),
         h('span', { class: 'muted small' }, active.length + ' pendientes · ' + finished.length + ' completadas')),
-      content,
-      showDone && finished.length ? [h('h3', { class: 'group-title' }, 'Completadas (' + finished.length + ')'), taskList(finished)] : null);
+      content);
+  }
+
+  // Sección plegable; su estado (abierta/cerrada) se recuerda en las preferencias de interfaz
+  function section(key, title, body, openByDefault) {
+    const state = T.prefs.get('openGroups', {}) || {};
+    const isOpen = key in state ? !!state[key] : openByDefault;
+    return h('details', { class: 'group', dataset: { group: key }, open: isOpen,
+      ontoggle: (e) => { const st = Object.assign({}, T.prefs.get('openGroups', {}) || {}); st[key] = e.target.open; T.prefs.set('openGroups', st); } },
+      h('summary', { class: 'group-title' }, title), body);
   }
 
   T.views.list = { render, title: (p) => { const l = T.store.get(p.id); return l ? l.name : 'Lista'; } };

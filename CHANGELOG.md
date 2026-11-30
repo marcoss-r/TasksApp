@@ -116,3 +116,8 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - El resto de botones, chips y avisos usan iconos del mismo estilo; el título de la pestaña lleva solo texto («¡Tiempo! · », «24:59 · », «Descanso 04:59 · »).
 - **Decisión:** se quita el campo «Icono (emoji)» de las listas (el color ya las identifica); el dato `icon` se conserva en el modelo pero no se muestra.
 - La autoprueba comprueba que ninguna vista principal muestra emojis.
+
+## Completadas en desplegables
+- En la vista de lista, las secciones son desplegables (`<details>`). Sin agrupar: la lista de pendientes y debajo «Completadas (n)», plegada por defecto. Por estado: «En curso», «Pendiente» (abiertas por defecto), «Hecha» y «Cancelada» (plegadas por defecto).
+- Se retira la casilla «Mostrar completadas»: basta con abrir el desplegable.
+- **Decisión:** qué secciones están abiertas se recuerda en `taskmap_ui` (`openGroups`), para que no se cierren al completar una tarea o refrescar la vista.

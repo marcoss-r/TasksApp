@@ -106,3 +106,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 .chip-danger .ico-blocked .ico-bar, .task-row .ico-blocked .ico-bar { stroke: var(--neon-white); }
 .item-row .ico, h3 .ico, .detail-section .ico { margin-right: .3rem; }
 .check.on .ico { color: #fff; }
+details.group > summary.group-title { cursor: pointer; user-select: none; list-style: none; display: flex; align-items: center; gap: .35rem; }
+details.group > summary.group-title::-webkit-details-marker { display: none; }
+details.group > summary.group-title::before { content: '▸'; display: inline-block; transition: transform .15s; }
+details.group[open] > summary.group-title::before { transform: rotate(90deg); }
