@@ -69,10 +69,15 @@
     if (T.views.sidebar) T.views.sidebar.render($('#sidebar'), currentRouteFor());
     renderView();
     const detail = $('#detail');
+    // Al volver a pintar la misma tarea (p. ej. al añadir un paso a la checklist) se conserva el scroll del panel
+    const keepScroll = detailTaskId && detailTaskId === T.ui.selectedTaskId ? detail.scrollTop : 0;
     if (T.views.taskDetail && T.ui.selectedTaskId) { detail.classList.remove('hidden'); T.views.taskDetail.render(detail, T.ui.selectedTaskId); }
     else { detail.classList.add('hidden'); mount(detail); }
+    detailTaskId = T.ui.selectedTaskId || null;
+    detail.scrollTop = keepScroll;
     restoreFocus(f);
   }
+  let detailTaskId = null;
   const currentRouteFor = () => parse(location.hash);
 
   let raf = 0;

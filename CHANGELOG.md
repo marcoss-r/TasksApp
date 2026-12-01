@@ -128,3 +128,6 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - El mini reloj de la barra superior lleva ahora a Reloj. Si se cierra la app con un cierre sin contestar, se vuelve a preguntar al abrirla en lugar de perder el tiempo.
 - `timer.js`: modos `stopwatch` y `countdown` (`startStopwatch`, `startCountdown`, `stop`, `taskSelect`). Nueva vista `src/ui/clockView.js`. Autoprueba nueva del reloj.
 - **Decisión:** el modo elegido, los minutos del temporizador y la última tarea se recuerdan en `taskmap_ui`; no cambia el esquema de datos.
+
+## Scroll del detalle
+- Al añadir (o marcar, editar o quitar) un paso de la checklist, o cualquier cambio que vuelva a pintar la misma tarea, el panel de detalle conserva su scroll en vez de saltar arriba. Al abrir otra tarea empieza desde arriba.
