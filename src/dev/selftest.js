@@ -161,6 +161,27 @@
     assert(!T.timer.state() && !document.title.startsWith('¡Tiempo!'), 'descartado');
   });
 
+  add('reloj: cronómetro y temporizador preguntan a qué tarea va el tiempo', async () => {
+    const l = T.store.getState().lists[0];
+    const t = T.store.addTask({ listId: l.id, title: 'Con reloj' });
+    location.hash = '#/clock'; await frame();
+    assert(document.querySelector('.nav-item.active[href="#/clock"]'), 'pestaña Reloj activa');
+    document.querySelector('.clock-tabs [data-mode="stopwatch"]').click(); await frame();
+    document.getElementById('clock-play').click(); await frame();
+    assert(T.timer.state() && T.timer.state().mode === 'stopwatch' && document.querySelector('#view #timer-display'), 'cronómetro en marcha');
+    document.getElementById('clock-stop').click(); await frame();
+    const sel = document.getElementById('timer-assign-task');
+    assert(sel && document.getElementById('timer-assign-min').value === '1', 'diálogo de asignación');
+    sel.value = t.id; document.getElementById('timer-assign-min').value = '7';
+    [...document.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Registrar').click(); await frame();
+    assert(T.store.get(t.id).spentMin === 7 && !T.timer.state(), 'tiempo registrado: ' + T.store.get(t.id).spentMin);
+    T.timer.startCountdown(0.02, t.id); await frame();
+    await wait(1600);
+    assert(document.title.startsWith('¡Tiempo!') && document.getElementById('timer-assign-task').value === t.id, 'fin del temporizador con la tarea preseleccionada');
+    [...document.querySelectorAll('.modal .btn')].find((b) => b.textContent === 'Descartar').click(); await frame();
+    assert(!T.timer.state() && T.store.get(t.id).spentMin === 7, 'descartado sin registrar');
+  });
+
   add('laboratorio: vista previa en vivo de A–D y guardar', async () => {
     location.hash = '#/settings/lab'; await frame();
     const order = () => [...document.querySelectorAll('#view strong')].map((e) => e.textContent).find((t) => /^[ABCD] > /.test(t));

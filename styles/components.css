@@ -110,3 +110,13 @@ details.group > summary.group-title { cursor: pointer; user-select: none; list-s
 details.group > summary.group-title::-webkit-details-marker { display: none; }
 details.group > summary.group-title::before { content: '▸'; display: inline-block; transition: transform .15s; }
 details.group[open] > summary.group-title::before { transform: rotate(90deg); }
+/* Reloj */
+.clock { display: flex; flex-direction: column; align-items: center; gap: .9rem; padding: 1.5rem 1rem; max-width: 640px; margin: 0 auto; text-align: center; }
+.clock-tabs { justify-content: center; margin: 0; }
+.clock-tabs .tab { font: inherit; }
+.clock-mode { font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
+.clock-display { font-size: clamp(3rem, 14vw, 5.5rem); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.clock-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; align-items: center; }
+.clock-field { width: 100%; max-width: 420px; text-align: left; }
+.btn-lg { font-size: 1.05rem; padding: .6rem 1.4rem; }
+.modal label.field + label.field { margin-top: .6rem; }

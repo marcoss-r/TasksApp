@@ -6,7 +6,8 @@
   const { h, mount } = T.dom;
   const { time } = T;
   const KEY = 'taskmap_timer';
-  // state: { mode: 'focus'|'break', taskId, durationMs, startedAt, pausedAt, pausedTotal, ended, count, nextTaskId }
+  // state: { mode: 'focus'|'break'|'stopwatch'|'countdown', taskId, durationMs, startedAt, pausedAt, pausedTotal, ended, count, nextTaskId }
+  const MODE_LABELS = { focus: 'Pomodoro', break: 'Descanso', stopwatch: 'Cronómetro', countdown: 'Temporizador' };
   let state = null, interval = null, endTimeout = null, audio = null;
 
   function save() { try { if (state) localStorage.setItem(KEY, JSON.stringify(state)); else localStorage.removeItem(KEY); } catch (e) { /* sin almacenamiento */ } }
@@ -57,6 +58,10 @@
   function startTask(taskId, minutes) {
     start({ mode: 'focus', taskId, durationMs: (minutes || settings().timer.focusMin) * 60000 });
   }
+  // Cronómetro: cuenta hacia arriba sin límite
+  function startStopwatch(taskId) { start({ mode: 'stopwatch', taskId: taskId || null, durationMs: null }); }
+  // Temporizador normal: cuenta atrás de los minutos indicados
+  function startCountdown(minutes, taskId) { start({ mode: 'countdown', taskId: taskId || null, durationMs: minutes * 60000 }); }
   function startBreak(minutes, nextTaskId) {
     start({ mode: 'break', taskId: null, durationMs: minutes * 60000, nextTaskId: nextTaskId || null });
   }
@@ -75,7 +80,7 @@
     const disp = document.getElementById('timer-display');
     const text = display();
     if (disp) disp.textContent = text;
-    if (mini) mount(mini, state ? h('a', { href: '#/my-day', class: 'file-status', title: 'Temporizador (ver en Mi día)' }, T.icon(state.mode === 'break' ? 'coffee' : 'timer'), text, state.pausedAt ? T.icon('pause') : null) : null);
+    if (mini) mount(mini, state ? h('a', { href: '#/clock', class: 'file-status', title: 'Reloj (' + MODE_LABELS[state.mode] + ')' }, T.icon(state.mode === 'break' ? 'coffee' : 'timer'), text, state.pausedAt ? T.icon('pause') : null) : null);
     setTitle(titlePrefix());
     if (state && !state.ended && !state.pausedAt && remainingMs() === 0) finish();
   }
@@ -88,11 +93,61 @@
     setTitle('¡Tiempo! · ');
     beep();
     const isBreak = state.mode === 'break';
-    const title = isBreak ? 'Fin del descanso' : '¡Pomodoro terminado!';
+    const title = isBreak ? 'Fin del descanso' : state.mode === 'countdown' ? '¡Tiempo!' : '¡Pomodoro terminado!';
     const body = isBreak ? 'Vuelve al trabajo cuando quieras.' : taskTitle();
     const sys = notify('TaskMap · ' + title, body);
     showAlarm(title + (body ? ' — ' + body : ''), sys);
-    if (isBreak) breakEndDialog(); else focusEndDialog(elapsedMs());
+    endDialog();
+  }
+  // Abre el cierre que toca según el modo
+  function endDialog() {
+    if (state.mode === 'break') breakEndDialog();
+    else if (state.mode === 'focus') focusEndDialog(elapsedMs());
+    else assignDialog(elapsedMs());
+  }
+
+  // Selector de tarea (pendientes, agrupadas por lista)
+  function taskSelect(id, selected, emptyLabel) {
+    const st = T.store.getState();
+    const active = T.selectors.sortTasks(st.tasks.filter(T.model.isActive));
+    const lists = st.lists.filter((l) => active.some((t) => t.listId === l.id));
+    if (selected && !active.some((t) => t.id === selected)) { const t = T.store.get(selected); if (t) active.push(t); }
+    return h('select', { id, class: 'input', 'aria-label': 'Tarea' },
+      h('option', { value: '' }, emptyLabel || '(sin tarea)'),
+      lists.map((l) => h('optgroup', { label: l.name }, active.filter((t) => t.listId === l.id).map((t) => h('option', { value: t.id, selected: t.id === selected }, t.title)))),
+      active.filter((t) => !lists.some((l) => l.id === t.listId)).map((t) => h('option', { value: t.id, selected: t.id === selected }, t.title)));
+  }
+  // Cuerpo común de los cierres: tiempo empleado + a qué tarea se apunta (ambos editables)
+  function assignBody(intro, minutes, taskId, note) {
+    const sel = taskSelect('timer-assign-task', taskId, '(no registrar en ninguna tarea)');
+    const min = h('input', { id: 'timer-assign-min', class: 'input', type: 'number', min: '1', value: minutes, style: { width: '90px' }, 'aria-label': 'Minutos empleados' });
+    const body = h('div', null, h('p', null, intro),
+      h('label', { class: 'field' }, h('span', null, '¿A qué tarea le apunto el tiempo?'), sel),
+      h('label', { class: 'field' }, h('span', null, 'Minutos'), min),
+      note ? h('p', { class: 'muted small' }, note) : null);
+    return { body, taskId: () => sel.value || null, minutes: () => Math.max(0, Math.round(+min.value || 0)) };
+  }
+
+  // Al parar el cronómetro o el temporizador: ¿a qué tarea va el tiempo?
+  function assignDialog(workedMs) {
+    const minutes = Math.max(1, Math.round(workedMs / 60000));
+    const label = MODE_LABELS[state.mode];
+    const f = assignBody(label + ': ' + fmt(workedMs) + ' empleados.', minutes, state.taskId);
+    T.modal.choice('¿A qué tarea va este tiempo?', f.body, [
+      { label: 'Descartar', value: 'discard' },
+      { label: 'Registrar y terminar tarea', value: 'done' },
+      { label: 'Registrar', primary: true, value: 'log' }
+    ]).then((v) => {
+      clearAlarm();
+      const id = f.taskId(), m = f.minutes();
+      if ((v === 'log' || v === 'done') && id && m) {
+        T.store.logTime(id, m, 'timer');
+        const t = T.store.get(id);
+        T.toast.show('Registrados ' + time.formatDuration(m) + ' en «' + t.title + '»');
+        if (v === 'done') T.store.updateTask(id, { status: 'done' }); else overEstimateCheck(id);
+      } else if (v === 'log' || v === 'done') T.toast.show('Tiempo descartado: no se eligió tarea');
+      discard();
+    });
   }
 
   function showAlarm(msg) {
@@ -120,21 +175,21 @@
     const minutes = Math.max(1, Math.round(workedMs / 60000));
     const count = (state.count || 0) + 1;
     const brk = nextBreakMinutes(count);
-    const t = T.store.get(taskId);
-    T.modal.choice('Pomodoro terminado', h('div', null, h('p', null, (t ? '«' + t.title + '»' : 'Foco') + ': ' + time.formatDuration(minutes) + ' trabajados.'),
-      h('p', { class: 'muted small' }, 'Se registrarán en el tiempo de la tarea. Descanso sugerido: ' + brk + ' min.')), [
+    const f = assignBody('Foco: ' + time.formatDuration(minutes) + ' trabajados.', minutes, taskId, 'Descanso sugerido: ' + brk + ' min.');
+    T.modal.choice('Pomodoro terminado', f.body, [
       { label: 'Registrar y parar', value: 'stop' },
       { label: 'Continuar en el siguiente', value: 'continue' },
       { label: 'Terminada', primary: true, value: 'done' }
     ]).then((v) => {
       clearAlarm();
       if (!v) { discardIfEnded(); return; }
-      if (t) T.store.logTime(taskId, minutes, 'timer');
-      if (v === 'done' && t) T.store.updateTask(taskId, { status: 'done' });
+      const id = f.taskId(), m = f.minutes(), t = id && T.store.get(id);
+      if (t && m) T.store.logTime(id, m, 'timer');
+      if (v === 'done' && t) T.store.updateTask(id, { status: 'done' });
       state = Object.assign({}, state, { count });
       if (v === 'stop') discard();
-      else startBreak(brk, v === 'continue' ? taskId : null);
-      if (v !== 'done') overEstimateCheck(taskId);
+      else startBreak(brk, v === 'continue' ? id : null);
+      if (v !== 'done' && t) overEstimateCheck(id);
     });
   }
   function discardIfEnded() { if (state && state.ended) discard(); }
@@ -150,13 +205,13 @@
     });
   }
 
-  // Parar antes de tiempo un pomodoro: abre el mismo cierre
+  // Parar (antes de tiempo, o el cronómetro): abre el cierre que toca y pregunta a qué tarea va el tiempo
   function stopEarly() {
-    if (!state) return;
+    if (!state || state.ended) return;
     if (state.mode === 'break') return discard();
     if (!state.pausedAt) state.pausedAt = Date.now();
-    state.ended = true; save(); schedule();
-    focusEndDialog(elapsedMs());
+    state.ended = true; save(); schedule(); tick();
+    endDialog();
   }
 
   // ---------- Interfaz ----------
@@ -171,13 +226,13 @@
         h('button', { id: 'timer-start', class: 'btn btn-primary', onclick: () => startTask(sel.value || null) }, T.icon('play'), 'Foco ' + p.focusMin + ' min'),
         h('button', { class: 'btn', onclick: () => startBreak(p.shortBreakMin) }, T.icon('coffee'), 'Descanso ' + p.shortBreakMin + ' min')));
     }
-    const label = state.mode === 'break' ? [T.icon('coffee'), 'Descanso'] : [T.icon('target'), 'Foco'];
+    const label = [T.icon(state.mode === 'break' ? 'coffee' : state.mode === 'focus' ? 'target' : 'timer'), MODE_LABELS[state.mode]];
     mount(el, h('div', { class: 'card timer', style: { marginBottom: '1rem' } },
       h('span', { id: 'timer-display', class: 'timer-display', 'aria-live': 'off' }, display()),
       h('div', { class: 'grow' }, h('div', null, h('strong', null, label), state.pausedAt ? ' (en pausa)' : ''), taskTitle() ? h('div', { class: 'muted' }, taskTitle()) : null),
       state.pausedAt ? h('button', { class: 'btn', onclick: resume }, T.icon('play'), 'Reanudar') : h('button', { class: 'btn', onclick: pause }, T.icon('pause'), 'Pausa'),
       state.mode === 'break' ? h('button', { class: 'btn', onclick: discard }, T.icon('skip'), 'Saltar descanso')
-        : h('button', { class: 'btn btn-primary', onclick: stopEarly }, T.icon('stop'), 'Terminar pomodoro'),
+        : h('button', { class: 'btn btn-primary', onclick: stopEarly }, T.icon('stop'), state.mode === 'focus' ? 'Terminar pomodoro' : 'Parar'),
       h('button', { class: 'btn btn-ghost', onclick: discard, title: 'Descarta sin registrar tiempo' }, T.icon('close'), 'Descartar')));
   }
 
@@ -253,13 +308,14 @@
       // terminó con la pestaña cerrada
       state.ended = true; save();
       showAlarm('El pomodoro terminó mientras TaskMap estaba cerrado.');
-      setTimeout(() => (state.mode === 'break' ? breakEndDialog() : focusEndDialog(state.durationMs)), 300);
-    } else if (state && state.ended) discard();
+      setTimeout(endDialog, 300);
+    } else if (state && state.ended) setTimeout(endDialog, 300); // se cerró la app sin contestar: se vuelve a preguntar
     interval = setInterval(tick, 1000);
     document.addEventListener('visibilitychange', tick);
     schedule(); tick();
   }
 
   T.views.taskDetail.topSections.push(detailSection);
-  T.timer = { init, startTask, startBreak, pause, resume, discard, stopEarly, renderCard, titlePrefix, state: () => state, _finish: () => finish() };
+  T.timer = { init, startTask, startStopwatch, startCountdown, startBreak, pause, resume, discard, stopEarly, stop: stopEarly, renderCard, taskSelect,
+    titlePrefix, display, fmt, MODE_LABELS, state: () => state, _finish: () => finish() };
 })();

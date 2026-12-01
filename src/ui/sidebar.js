@@ -9,6 +9,7 @@
     ['next', '#/next', 'arrowRight', 'Siguiente'],
     ['globalMap', '#/map', 'map', 'Mapa global'],
     ['stats', '#/stats', 'bars', 'Estadísticas'],
+    ['clock', '#/clock', 'timer', 'Reloj'],
     ['settings', '#/settings', 'gear', 'Ajustes']
   ];
 

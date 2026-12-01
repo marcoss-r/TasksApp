@@ -13,10 +13,11 @@
     [/^#\/list\/([^/]+)(?:\/(tasks|map))?$/, 'list', ['id', 'tab']],
     [/^#\/map$/, 'globalMap', []],
     [/^#\/stats$/, 'stats', []],
+    [/^#\/clock$/, 'clock', []],
     [/^#\/search(?:\/(.*))?$/, 'search', ['q']],
     [/^#\/settings(?:\/(\w+))?$/, 'settings', ['section']]
   ];
-  const TITLES = { myDay: 'Mi día', next: 'Siguiente', list: 'Lista', globalMap: 'Mapa global', stats: 'Estadísticas', search: 'Buscar', settings: 'Ajustes' };
+  const TITLES = { myDay: 'Mi día', next: 'Siguiente', list: 'Lista', globalMap: 'Mapa global', stats: 'Estadísticas', clock: 'Reloj', search: 'Buscar', settings: 'Ajustes' };
 
   function parse(hash) {
     for (const [re, name, keys] of ROUTES) {

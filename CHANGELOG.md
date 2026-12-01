@@ -121,3 +121,10 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - En la vista de lista, las secciones son desplegables (`<details>`). Sin agrupar: la lista de pendientes y debajo «Completadas (n)», plegada por defecto. Por estado: «En curso», «Pendiente» (abiertas por defecto), «Hecha» y «Cancelada» (plegadas por defecto).
 - Se retira la casilla «Mostrar completadas»: basta con abrir el desplegable.
 - **Decisión:** qué secciones están abiertas se recuerda en `taskmap_ui` (`openGroups`), para que no se cierren al completar una tarea o refrescar la vista.
+
+## Reloj
+- Nueva pestaña **Reloj** (`#/clock`, encima de Ajustes) con tres modos: **Cronómetro** (cuenta hacia arriba), **Temporizador** (cuenta atrás; minutos a mano o 5/10/15/25/45/60) y **Pomodoro** (foco y descansos de Ajustes). Play, pausa, parar y descartar.
+- La tarea es opcional al empezar. Al **parar** (o cuando acaba el temporizador o el pomodoro) se pregunta **a qué tarea va el tiempo**, con los minutos editables: Registrar, Registrar y terminar tarea, o Descartar.
+- El mini reloj de la barra superior lleva ahora a Reloj. Si se cierra la app con un cierre sin contestar, se vuelve a preguntar al abrirla en lugar de perder el tiempo.
+- `timer.js`: modos `stopwatch` y `countdown` (`startStopwatch`, `startCountdown`, `stop`, `taskSelect`). Nueva vista `src/ui/clockView.js`. Autoprueba nueva del reloj.
+- **Decisión:** el modo elegido, los minutos del temporizador y la última tarea se recuerdan en `taskmap_ui`; no cambia el esquema de datos.
