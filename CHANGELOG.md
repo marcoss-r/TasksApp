@@ -138,3 +138,8 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - Las tareas y listas que lleguen sin algunos campos (checklist, timeLog, dependsOn…) se completan con valores por defecto al cargar el archivo o importar una copia. `validateTask` admite `dependsOn`/`blockers` ausentes.
 - `GUIA_IA.md`: reglas del formato para pedir a una IA que cree o desglose tareas en el JSON.
 - **Decisión:** el cambio se detecta por la fecha de modificación del archivo, no por `updatedAt`, para que funcione aunque la IA no lo actualice.
+
+## Descripción y checklist sin scroll
+- La descripción es una sola caja: muestra el Markdown formateado completo y, al hacer clic, se edita en el mismo sitio con un editor que crece con el texto. Se guarda al salir (o con Ctrl+Enter); Esc cancela. Un clic en un enlace lo abre sin entrar a editar. Si se refresca el panel mientras escribes, no se pierde lo escrito.
+- Los pasos de la checklist ajustan el texto en varias líneas y la caja crece en altura: ya no hay scroll horizontal. Enter guarda el paso.
+- El panel de detalle no tiene scroll horizontal.

@@ -120,3 +120,18 @@ details.group[open] > summary.group-title::before { transform: rotate(90deg); }
 .clock-field { width: 100%; max-width: 420px; text-align: left; }
 .btn-lg { font-size: 1.05rem; padding: .6rem 1.4rem; }
 .modal label.field + label.field { margin-top: .6rem; }
+/* Descripción (vista y edición en la misma caja) y pasos de checklist: crecen con el texto, sin scroll interno */
+div.field { display: block; }
+div.field > span { display: block; font-size: .8rem; color: var(--text-muted); margin-bottom: .2rem; }
+textarea.autosize { resize: none; overflow: hidden; field-sizing: content; min-height: 0; }
+.desc-view, .desc-edit { min-height: 3.2rem; line-height: 1.45; overflow-wrap: anywhere; }
+.desc-view { cursor: text; }
+.desc-view:hover { border-color: var(--accent); }
+.desc-view p { margin: 0 0 .4rem; } .desc-view p:last-child { margin-bottom: 0; }
+.desc-view ul { margin: .2rem 0 .4rem; padding-left: 1.2rem; }
+.chk-text { line-height: 1.35; overflow-wrap: anywhere; }
+.item-row { align-items: flex-start; }
+.item-row > input[type="checkbox"] { margin-top: .55rem; }
+.item-row > .grow { min-width: 0; }
+.detail { overflow-x: hidden; }
+.item-row > .icon-btn { margin-top: .25rem; }
