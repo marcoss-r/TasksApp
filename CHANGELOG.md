@@ -131,3 +131,10 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 
 ## Scroll del detalle
 - Al añadir (o marcar, editar o quitar) un paso de la checklist, o cualquier cambio que vuelva a pintar la misma tarea, el panel de detalle conserva su scroll en vez de saltar arriba. Al abrir otra tarea empieza desde arriba.
+
+## Archivo de datos editable desde fuera (IA)
+- Con la app abierta, TaskMap vigila el archivo de datos vinculado (cada 2 s y al volver a la pestaña). Si cambia fuera de la app (una IA, un editor…) y es válido, carga sus datos y avisa «Datos actualizados desde el archivo (antes → después)». No lo reescribe al cargarlo.
+- Si el archivo queda roto o no es válido se avisa una vez y se mantienen los datos actuales. Si había cambios locales aún sin guardar, se pregunta: «Mis cambios» o «Los del archivo».
+- Las tareas y listas que lleguen sin algunos campos (checklist, timeLog, dependsOn…) se completan con valores por defecto al cargar el archivo o importar una copia. `validateTask` admite `dependsOn`/`blockers` ausentes.
+- `GUIA_IA.md`: reglas del formato para pedir a una IA que cree o desglose tareas en el JSON.
+- **Decisión:** el cambio se detecta por la fecha de modificación del archivo, no por `updatedAt`, para que funcione aunque la IA no lo actualice.

@@ -84,7 +84,8 @@
     if (!STATUSES.includes(t.status)) e.push(t.id + ': estado no válido');
     if (listIds && !listIds.has(t.listId)) e.push(t.id + ': lista inexistente');
     if (t.deadline && time.parseDeadline(t.deadline) == null) e.push(t.id + ': deadline no válido');
-    if (!Array.isArray(t.dependsOn) || !Array.isArray(t.blockers)) e.push(t.id + ': dependsOn/blockers deben ser listas');
+    // Pueden faltar (se completan como listas vacías al normalizar), pero si están deben ser listas
+    if ((t.dependsOn != null && !Array.isArray(t.dependsOn)) || (t.blockers != null && !Array.isArray(t.blockers))) e.push(t.id + ': dependsOn/blockers deben ser listas');
     return e;
   }
   // Valida un volcado completo (export / archivo vinculado)

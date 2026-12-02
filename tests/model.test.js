@@ -66,3 +66,18 @@ test('migración 4 → 5: fuera planificador, disponibilidad, cuotas y eventos',
   assert.ok(!('availability' in d) && !('plans' in d));
   assert.deepEqual(model.validateData(d), []);
 });
+
+test('createTask/createList conservan una entidad completa y completan las mínimas (recarga de archivo editado fuera)', () => {
+  const l = model.createList({ name: 'L', priority: 3, order: 2, color: '#123456' });
+  assert.deepStrictEqual(model.createList(l), l);
+  const t = model.createTask({ listId: l.id, title: 'T', priority: 2, status: 'done', deadline: '2026-12-24T10:00', estimateMin: 30, spentMin: 12,
+    dependsOn: ['tsk_a'], checklist: [{ id: 'chk_1', text: 'x', done: true }], tags: ['ia'], pinned: true, myDay: '2026-12-02',
+    timeLog: [{ date: '2026-12-02', minutes: 12, at: '2026-12-02T10:00:00.000+01:00', source: 'timer' }], completedAt: '2026-12-02T11:00:00.000+01:00' });
+  assert.deepStrictEqual(model.createTask(t), t);
+  const min = model.createTask({ id: 'tsk_min', listId: l.id, title: 'Mínima', priority: 4, status: 'todo' });
+  assert.strictEqual(min.id, 'tsk_min');
+  assert.deepStrictEqual([min.checklist, min.dependsOn, min.timeLog, min.spentMin], [[], [], [], 0]);
+  const raw = { id: 'tsk_min', listId: l.id, title: 'Mínima', priority: 4, status: 'todo' };
+  assert.deepStrictEqual(model.validateData({ lists: [l], tasks: [raw] }), []);
+  assert.equal(model.validateData({ lists: [l], tasks: [Object.assign({}, raw, { dependsOn: 'tsk_x' })] }).length, 1);
+});

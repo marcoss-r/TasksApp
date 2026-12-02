@@ -33,6 +33,7 @@
     let t = null;
     const d = function () { const a = arguments; clearTimeout(t); t = setTimeout(() => { t = null; fn.apply(null, a); }, ms); };
     d.flush = function () { if (t) { clearTimeout(t); t = null; fn(); } };
+    d.cancel = function () { clearTimeout(t); t = null; };
     d.pending = () => t !== null;
     return d;
   }
