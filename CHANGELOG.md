@@ -143,3 +143,6 @@ Formato: una entrada por fase. Las decisiones no cubiertas por el plan se marcan
 - La descripción es una sola caja: muestra el Markdown formateado completo y, al hacer clic, se edita en el mismo sitio con un editor que crece con el texto. Se guarda al salir (o con Ctrl+Enter); Esc cancela. Un clic en un enlace lo abre sin entrar a editar. Si se refresca el panel mientras escribes, no se pierde lo escrito.
 - Los pasos de la checklist ajustan el texto en varias líneas y la caja crece en altura: ya no hay scroll horizontal. Enter guarda el paso.
 - El panel de detalle no tiene scroll horizontal.
+
+## Puntuación con tiempo restante
+- Confirmado y cubierto por tests: la urgencia por fecha límite usa los minutos **restantes** (estimado − dedicado), no el estimado total; si se ha superado la estimación cuenta como 0 min restantes. La ruta crítica del mapa usa el mismo criterio.

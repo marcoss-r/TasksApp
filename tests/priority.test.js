@@ -41,6 +41,12 @@ test('urgencia: vencida = 1 + k + 0.5; lejana = 1; crece al acercarse la fecha y
   close(P.urgency(mk('a', { deadline: '2026-10-22T21:00' }), {}, ctx).factor, 1.75);
   // Con 12 h restantes de trabajo (estimado 16 h − 4 h dedicadas) el margen baja a 3 días → U = 1 + 1.5·(1 − 3/7)
   close(P.urgency(mk('a', { deadline: '2026-10-22T21:00', estimateMin: 960, spentMin: 240 }), {}, ctx).factor, 1 + 1.5 * (1 - 3 / 7));
+  // Cuenta lo restante, no el estimado total: igual estimado con más tiempo dedicado → menos urgencia
+  const dl = '2026-10-22T21:00';
+  assert.ok(P.urgency(mk('a', { deadline: dl, estimateMin: 960, spentMin: 0 }), {}, ctx).factor > P.urgency(mk('a', { deadline: dl, estimateMin: 960, spentMin: 900 }), {}, ctx).factor);
+  // Estimación superada → cuenta como 0 min restantes (igual que sin estimación), nunca negativo
+  close(P.urgency(mk('a', { deadline: dl, estimateMin: 60, spentMin: 300 }), {}, ctx).factor, 1.75);
+  close(P.urgency(mk('a', { deadline: dl, estimateMin: 60, spentMin: 60 }), {}, ctx).factor, 1.75);
 });
 
 test('antigüedad: +0.02/día con tope 0.5', () => {
